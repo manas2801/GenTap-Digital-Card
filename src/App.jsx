@@ -119,7 +119,7 @@ function App() {
     const link = document.createElement('a')
 
     link.href = url
-    link.download = 'NEXORA-Manas-QR.svg'
+    link.download = 'GenTap-Manas-QR.svg'
     link.click()
 
     URL.revokeObjectURL(url)
@@ -139,9 +139,13 @@ function App() {
     <main className="page-shell">
       <header className="topbar">
         <a className="brand" href="#home">
-          <span className="brand-mark">N</span>
+          <img
+            className="brand-mark"
+            src="/gentap-logo.webp"
+            alt="GenTap logo"
+          />
           <span>
-            NEXORA<span className="brand-dot">.</span>
+            GenTap<span className="brand-dot">.</span>
           </span>
         </a>
 
@@ -172,7 +176,11 @@ function App() {
           <span className="cover-caption">
             YOUR IDENTITY. CONNECTED.
           </span>
-          <span className="cover-symbol">N</span>
+          <img
+            className="cover-symbol"
+            src="/gentap-logo.webp"
+            alt="GenTap logo"
+          />
         </div>
 
         <div className="profile-content">
@@ -234,7 +242,7 @@ function App() {
                   value={window.location.href}
                   size={180}
                   bgColor="#ffffff"
-                  fgColor="#160d2b"
+                  fgColor="#073f35"
                   level="H"
                   includeMargin
                 />
@@ -407,7 +415,7 @@ function App() {
 
           <div className="profile-footer">
             <span>
-              Powered by <strong>NEXORA</strong>
+              Powered by <strong>GenTap</strong>
             </span>
 
             <span>Digital business card</span>
@@ -417,7 +425,7 @@ function App() {
 
       <footer className="page-footer">
         <span>ONE TAP. ONE PROFILE. ENDLESS CONNECTIONS.</span>
-        <span>© 2026 NEXORA</span>
+        <span>© 2026 GenTap</span>
       </footer>
 
       {message && <div className="toast">{message}</div>}

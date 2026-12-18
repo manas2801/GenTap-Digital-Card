@@ -1,18 +1,15 @@
-# NEXORA — Digital Business Card Platform
 
-**One Tap. One Profile. Endless Connections.**
+# GenTap – Digital Business Card Platform
 
-NEXORA is a modern digital business card platform designed to help professionals create, customize, and share their digital identities through a single interactive profile.
+**Your Digital Identity. Connected.**
 
-Built with React and Vite, NEXORA combines a premium dark interface, profile management dashboard, contact-sharing functionality, and QR-code-based profile access into one experience.
+GenTap is a modern digital business card platform designed to make professional identity sharing simple and convenient.
+
+It allows professionals to create and share a digital profile containing their contact information, professional details, social media links, services, and portfolio projects through a single shareable link or QR code.
+
+Built using React and Vite, GenTap combines a modern interface, profile management dashboard, contact-sharing functionality, and QR-code-based profile access.
 
 ---
-
-## Project Overview
-
-Traditional paper business cards often become outdated, get misplaced, and offer limited ways to connect.
-
-NEXORA aims to make professional networking simpler by providing a shareable digital profile that brings essential contact information, professional details, social links, services, and portfolio projects together in one place.
 
 ## Features
 
@@ -34,8 +31,8 @@ NEXORA aims to make professional networking simpler by providing a shareable dig
 ### 3. QR Code Integration
 - Generate a QR code for the digital profile.
 - Display and hide the QR code.
+- Download the QR code as an SVG file.
 - Allow visitors to scan and access the profile.
-- Provide an alternative sharing method alongside the planned NFC experience.
 
 ### 4. User Dashboard
 - Profile overview.
@@ -45,12 +42,12 @@ NEXORA aims to make professional networking simpler by providing a shareable dig
 - Customize profile appearance.
 - Preview the digital business card.
 
-### 5. Premium UI/UX
-- Dark-mode interface.
-- Purple and violet gradient theme.
-- Glassmorphism-inspired cards.
-- Responsive layout.
-- Modern typography and interactive elements.
+### 5. Modern UI/UX
+- Forest green, cream, and golden color palette.
+- Responsive interface.
+- Modern typography.
+- Interactive profile elements.
+- Dedicated public profile and dashboard layouts.
 
 ---
 
@@ -64,7 +61,7 @@ NEXORA aims to make professional networking simpler by providing a shareable dig
 | HTML5 | Application structure |
 | CSS3 | Styling and responsive UI |
 | QRCode.react | QR code generation |
-| Browser LocalStorage | Saving profile data locally |
+| Browser LocalStorage | Local profile data storage |
 | Vercel | Deployment and hosting |
 | Git & GitHub | Version control |
 
@@ -76,6 +73,9 @@ NEXORA aims to make professional networking simpler by providing a shareable dig
 NEXORA-Digital-Card/
 │
 ├── public/
+│   ├── favicon.svg
+│   ├── icons.svg
+│   └── gentap-logo.webp
 │
 ├── src/
 │   ├── assets/
@@ -102,31 +102,31 @@ NEXORA-Digital-Card/
 
 Make sure Node.js and npm are installed.
 
-**1. Clone the repository**
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/manas2801/nexora-digital-card.git
+git clone https://github.com/manas2801/NEXORA-Digital-Card.git
 ```
 
-**2. Navigate to the project directory**
+### 2. Navigate to the project directory
 
 ```bash
-cd nexora-digital-card
+cd NEXORA-Digital-Card
 ```
 
-**3. Install dependencies**
+### 3. Install dependencies
 
 ```bash
 npm install
 ```
 
-**4. Start the development server**
+### 4. Start the development server
 
 ```bash
 npm run dev
 ```
 
-**5. Create a production build**
+### 5. Create a production build
 
 ```bash
 npm run build
@@ -134,20 +134,20 @@ npm run build
 
 ---
 
-## Live Demo
+## Project Status
 
-**Live Website:** Add your Vercel deployment URL here after deployment.
+**Current Stage:** Frontend prototype and deployment.
 
-**GitHub Repository:**  
-https://github.com/manas2801/nexora-digital-card
+GenTap currently provides a digital profile, contact-sharing features, QR code generation, and a profile management dashboard.
+
+Profile information is stored locally in the browser using LocalStorage.
+
+Backend services, user authentication, cloud database storage, and physical NFC card programming are not yet implemented.
 
 ---
 
 ## Future Enhancements
 
-The following features are planned for future development:
-
-- NFC-enabled physical business cards.
 - Backend integration using Django and REST APIs.
 - PostgreSQL database integration.
 - Secure user registration and authentication.
@@ -156,7 +156,16 @@ The following features are planned for future development:
 - Admin dashboard for managing users.
 - Profile analytics and scan tracking.
 - Custom themes and branding options.
-- Downloadable QR code and digital card designs.
+- NFC-enabled physical business cards.
+
+---
+
+## Live Demo
+
+**Live Website:** https://nexora-digital-card.vercel.app
+
+**GitHub Repository:**  
+https://github.com/manas2801/NEXORA-Digital-Card
 
 ---
 
@@ -172,14 +181,6 @@ Marketing Executive | Web Development & Digital Technology
 
 ---
 
-## Project Status
+**GenTap – Your Digital Identity, One Tap Away.**
 
-**Current Stage:** Frontend development and deployment preparation.
-
-NEXORA currently demonstrates the digital profile, contact-sharing, QR code, and dashboard experience. Backend services, multi-user functionality, and physical NFC integration are planned enhancements.
-
----
-
-*Built with creativity, technology, and a vision for smarter professional networking.*
-
-**© 2026 NEXORA. All Rights Reserved.**
+© 2026 GenTap. All Rights Reserved.
