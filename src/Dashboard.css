@@ -28,6 +28,17 @@
   font-size: 19px;
   font-weight: 800;
   letter-spacing: 1px;
+  text-decoration: none;
+}
+
+.dash-brand img {
+  width: 36px;
+  height: 36px;
+  display: block;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 9px;
+  box-shadow: 0 4px 15px #0003;
 }
 
 .dash-brand span {
@@ -171,12 +182,18 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 25px;
   overflow: hidden;
   border: 1px solid #f2b44b45;
   border-radius: 20px;
   background:
     radial-gradient(circle at 80% 40%, #f2b44b30, transparent 36%),
     linear-gradient(120deg, #0b5947, #073f35);
+}
+
+.dash-welcome > div:first-child {
+  min-width: 0;
+  flex: 1;
 }
 
 .dash-welcome p {
@@ -198,10 +215,14 @@
 }
 
 .dash-welcome-icon {
-  color: #f2b44b;
-  font-size: 105px;
-  font-weight: 800;
-  text-shadow: 0 0 45px #f2b44b55;
+  display: block;
+  width: 125px;
+  height: 125px;
+  max-width: 30%;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px #0003;
 }
 
 .dash-stats {
@@ -435,6 +456,21 @@
   text-align: center;
 }
 
+.dash-back-button {
+  margin-top: 12px;
+  padding: 9px 13px;
+  color: #ffd27b;
+  background: #f2b44b15;
+  border: 1px solid #f2b44b55;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.dash-back-button:hover {
+  background: #f2b44b25;
+}
+
 @media (max-width: 800px) {
   .dash-sidebar {
     width: 75px;
@@ -445,6 +481,11 @@
     justify-content: center;
     padding: 0;
     font-size: 0;
+  }
+
+  .dash-brand img {
+    width: 36px;
+    height: 36px;
   }
 
   .dash-label,
@@ -470,6 +511,11 @@
     width: calc(100% - 75px);
     padding: 25px 18px;
   }
+
+  .dash-welcome-icon {
+    width: 105px;
+    height: 105px;
+  }
 }
 
 @media (max-width: 560px) {
@@ -477,8 +523,15 @@
     grid-template-columns: 1fr;
   }
 
+  .dash-welcome {
+    padding: 22px;
+    gap: 12px;
+  }
+
   .dash-welcome-icon {
-    display: none;
+    width: 75px;
+    height: 75px;
+    max-width: 28%;
   }
 
   .dash-themes {
@@ -488,19 +541,4 @@
   .dash-profile-preview {
     flex-wrap: wrap;
   }
-}
-
-.dash-back-button {
-  margin-top: 12px;
-  padding: 9px 13px;
-  color: #ffd27b;
-  background: #f2b44b15;
-  border: 1px solid #f2b44b55;
-  border-radius: 9px;
-  cursor: pointer;
-  font-size: 11px;
-}
-
-.dash-back-button:hover {
-  background: #f2b44b25;
 }
