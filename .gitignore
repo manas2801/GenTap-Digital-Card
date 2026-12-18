@@ -1,5 +1,55 @@
-# Logs
-logs
+
+# ==========================================
+# GEN TAP - FRONTEND (React + Vite)
+# ==========================================
+
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# ==========================================
+# BACKEND (Python + Django)
+# ==========================================
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django local files
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Build and package files
+build/
+*.egg-info/
+.eggs/
+wheels/
+
+# ==========================================
+# LOGS
+# ==========================================
+
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,16 +57,16 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# ==========================================
+# EDITORS AND OPERATING SYSTEM
+# ==========================================
 
-# Editor directories and files
 .vscode/*
 !.vscode/extensions.json
-.idea
+
+.idea/
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
