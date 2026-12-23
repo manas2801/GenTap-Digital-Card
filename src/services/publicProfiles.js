@@ -1,16 +1,53 @@
 
 import { apiRequest } from './api'
 
+const CACHE_PREFIX = 'gentap_public_profile_'
+const CACHE_DURATION = 24 * 60 * 60 * 1000
+
 function getMediaUrl(url) {
   if (!url) return ''
   return url
 }
 
-export async function getPublicCustomer(slug) {
-  const response = await apiRequest(
-    `/profiles/public/${encodeURIComponent(slug)}/`
-  )
+function getCachedProfile(slug) {
+  try {
+    const cached = localStorage.getItem(
+      CACHE_PREFIX + encodeURIComponent(slug)
+    )
 
+    if (!cached) return null
+
+    const parsed = JSON.parse(cached)
+
+    if (
+      !parsed.savedAt ||
+      Date.now() - parsed.savedAt > CACHE_DURATION ||
+      !parsed.profile
+    ) {
+      return null
+    }
+
+    return parsed.profile
+  } catch {
+    return null
+  }
+}
+
+function saveCachedProfile(slug, profile) {
+  try {
+    localStorage.setItem(
+      CACHE_PREFIX + encodeURIComponent(slug),
+      JSON.stringify({
+        savedAt: Date.now(),
+        profile,
+      })
+    )
+  } catch {
+    // Continue normally if browser storage is unavailable.
+  }
+}
+
+function mapPublicCustomer(response) {
   const profile = response.profile || {}
   const theme = response.theme || {}
 
@@ -108,4 +145,34 @@ export async function getPublicCustomer(slug) {
 
     isActive: true,
   }
+}
+
+export async function getPublicCustomer(slug) {
+  // Reuse a recent profile immediately when available.
+  const cachedProfile = getCachedProfile(slug)
+
+  if (cachedProfile) {
+    // Refresh the saved copy in the background for the next visit.
+    apiRequest(
+      `/profiles/public/${encodeURIComponent(slug)}/`
+    )
+      .then(mapPublicCustomer)
+      .then((freshProfile) => saveCachedProfile(slug, freshProfile))
+      .catch((error) => {
+        console.warn('GenTap background refresh failed:', error)
+      })
+
+    return cachedProfile
+  }
+
+  // First visit: fetch the profile from the backend.
+  const response = await apiRequest(
+    `/profiles/public/${encodeURIComponent(slug)}/`
+  )
+
+  const customer = mapPublicCustomer(response)
+
+  saveCachedProfile(slug, customer)
+
+  return customer
 }

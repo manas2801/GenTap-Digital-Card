@@ -599,72 +599,67 @@ function NotFoundPage() {
   )
 }
 
+
+
 export default function App() {
   const slug = getCustomerSlug()
-
-  const initialCustomer = slug
-    ? getCustomerBySlug(slug)
-    : customers.find((item) => item.isActive !== false)
-
-  const [customer, setCustomer] = useState(initialCustomer || null)
-  const [loading, setLoading] = useState(Boolean(slug && !initialCustomer))
+  const [customer, setCustomer] = useState(() => {
+    return slug ? getCustomerBySlug(slug) : (
+      customers.find((item) => item.isActive !== false) || null
+    )
+  })
+  const [loading, setLoading] = useState(() => {
+    return Boolean(slug && !getCustomerBySlug(slug))
+  })
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
     let cancelled = false
 
     if (!slug) {
-      const defaultCustomer = customers.find(
-        (item) => item.isActive !== false
-      )
-
-      setCustomer(defaultCustomer || null)
       setLoading(false)
-
-      return () => {
-        cancelled = true
-      }
+      return
     }
 
+    // Show locally available customer data immediately.
     const localCustomer = getCustomerBySlug(slug)
 
     if (localCustomer) {
       setCustomer(localCustomer)
       setLoading(false)
+      setNotFound(false)
     } else {
       setLoading(true)
     }
 
-    async function refreshCustomer() {
-      try {
-        const result = await getPublicCustomer(slug)
-
+    // Refresh the profile from the online backend in the background.
+    getPublicCustomer(slug)
+      .then((result) => {
         if (!cancelled && result) {
           setCustomer(result)
           setNotFound(false)
         }
-      } catch (error) {
-        console.error('Could not refresh public GenTap profile:', error)
+      })
+      .catch((error) => {
+        console.error('Profile refresh failed:', error)
 
         if (!cancelled && !localCustomer) {
           setCustomer(null)
           setNotFound(true)
         }
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) {
           setLoading(false)
         }
-      }
-    }
-
-    refreshCustomer()
+      })
 
     return () => {
       cancelled = true
     }
   }, [slug])
 
-  if (loading) {
+  if (loading && !customer) {
     return (
       <main className="not-found-page">
         <img src={GENTAP_LOGO} alt="GenTap" />
@@ -673,7 +668,11 @@ export default function App() {
     )
   }
 
-  if (notFound || !customer) {
+  if (notFound && !customer) {
+    return <NotFoundPage />
+  }
+
+  if (!customer) {
     return <NotFoundPage />
   }
 

@@ -57,12 +57,14 @@ export const customers = [
       {
         id: 'social-001',
         platform: 'LinkedIn',
+        label: 'LinkedIn',
         url: 'https://www.linkedin.com/in/mayankmanas28/',
         enabled: true,
       },
       {
         id: 'social-002',
         platform: 'Instagram',
+        label: 'Instagram',
         url: 'https://www.instagram.com/manas__82/',
         enabled: true,
       },
@@ -96,20 +98,20 @@ export const customers = [
         id: 'project-001',
         title: 'Branding & Identity',
         description: 'Branding and digital identity work.',
-        image: brandingImage,
+        image: brandingImg,
       },
       {
         id: 'project-002',
         title: 'Website Development',
         description: 'Website design and development.',
-        image: websiteImage,
+        image: websiteImg,
         url: 'https://manas-portfolio-wheat.vercel.app/',
       },
       {
         id: 'project-003',
         title: 'Digital Strategy',
         description: 'Digital marketing and growth strategy.',
-        image: strategyImage,
+        image: strategyImg,
       },
     ],
 
@@ -123,6 +125,8 @@ export const customers = [
       resources: true,
       gallery: true,
       social: true,
+      socialLinks: true,
+      qrCode: true,
     },
 
     theme: {
@@ -136,7 +140,6 @@ export const customers = [
   },
 ]
 
-// Create a new customer using this standard structure.
 export function createCustomerTemplate() {
   return {
     id: `customer-${Date.now()}`,
@@ -164,6 +167,8 @@ export function createCustomerTemplate() {
       resources: true,
       gallery: true,
       social: true,
+      socialLinks: true,
+      qrCode: true,
     },
     theme: {
       primary: '#0B5B4B',
