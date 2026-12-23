@@ -37,6 +37,8 @@ function CustomerLogo({ customer }) {
         className="customer-logo-image"
         src={customer.logo}
         alt={`${customer.name} logo`}
+        loading="lazy"
+        decoding="async"
         onError={() => setImageError(true)}
       />
     )
@@ -193,7 +195,7 @@ function CustomerPage({ customer }) {
         '--card-secondary': theme.secondary || '#F2B44B',
         '--card-background': theme.background || '#F8F4E9',
         '--card-text': theme.text || '#052F28',
-        '--card-font': `"${theme.font || 'DM Sans'}", sans-serif`,
+        '--card-font': `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`,
       }}
     >
       <header className="topbar">
@@ -202,6 +204,8 @@ function CustomerPage({ customer }) {
             className="brand-mark"
             src={GENTAP_LOGO}
             alt="GenTap logo"
+            width="39"
+            height="39"
           />
           <span>
             GenTap<span className="brand-dot">.</span>
@@ -243,6 +247,8 @@ function CustomerPage({ customer }) {
             className="cover-symbol"
             src={GENTAP_LOGO}
             alt="GenTap"
+            width="54"
+            height="54"
           />
         </section>
 
@@ -253,6 +259,8 @@ function CustomerPage({ customer }) {
                 <img
                   src={customer.profileImage}
                   alt={customer.name}
+                  fetchPriority="high"
+                  decoding="async"
                   onError={() => setImageError(true)}
                 />
               ) : (
@@ -367,7 +375,12 @@ function CustomerPage({ customer }) {
                 {services.map((service, index) => (
                   <div className="service-card" key={service.id || index}>
                     {service.image && (
-                      <img src={service.image} alt="" />
+                      <img
+                        src={service.image}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
                     )}
 
                     <div className="service-card-content">
@@ -406,6 +419,8 @@ function CustomerPage({ customer }) {
                         className="project-image"
                         src={project.image}
                         alt={project.title || 'Project'}
+                        loading="lazy"
+                        decoding="async"
                       />
                     )}
 
@@ -480,6 +495,7 @@ function CustomerPage({ customer }) {
                         : image.alt || customer.name
                     }
                     loading="lazy"
+                    decoding="async"
                   />
                 ))}
               </div>
@@ -555,7 +571,7 @@ function CustomerPage({ customer }) {
         </div>
 
         <footer className="profile-footer">
-          <img src={GENTAP_LOGO} alt="" />
+          <img src={GENTAP_LOGO} alt="" width="24" height="24" />
           <span>Powered by GenTap</span>
         </footer>
       </article>
@@ -585,41 +601,54 @@ function NotFoundPage() {
 
 export default function App() {
   const slug = getCustomerSlug()
-  const [customer, setCustomer] = useState(null)
-  const [loading, setLoading] = useState(Boolean(slug))
+
+  const initialCustomer = slug
+    ? getCustomerBySlug(slug)
+    : customers.find((item) => item.isActive !== false)
+
+  const [customer, setCustomer] = useState(initialCustomer || null)
+  const [loading, setLoading] = useState(Boolean(slug && !initialCustomer))
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
     let cancelled = false
 
-    async function loadCustomer() {
-      if (!slug) {
-        const defaultCustomer = customers.find(
-          (item) => item.isActive !== false
-        )
+    if (!slug) {
+      const defaultCustomer = customers.find(
+        (item) => item.isActive !== false
+      )
 
-        setCustomer(defaultCustomer || null)
-        setLoading(false)
-        return
+      setCustomer(defaultCustomer || null)
+      setLoading(false)
+
+      return () => {
+        cancelled = true
       }
+    }
 
+    const localCustomer = getCustomerBySlug(slug)
+
+    if (localCustomer) {
+      setCustomer(localCustomer)
+      setLoading(false)
+    } else {
       setLoading(true)
-      setNotFound(false)
+    }
 
+    async function refreshCustomer() {
       try {
         const result = await getPublicCustomer(slug)
 
-        if (!cancelled) {
+        if (!cancelled && result) {
           setCustomer(result)
+          setNotFound(false)
         }
       } catch (error) {
-        console.error('Could not load public GenTap profile:', error)
+        console.error('Could not refresh public GenTap profile:', error)
 
-        const localCustomer = getCustomerBySlug(slug)
-
-        if (!cancelled) {
-          setCustomer(localCustomer || null)
-          setNotFound(!localCustomer)
+        if (!cancelled && !localCustomer) {
+          setCustomer(null)
+          setNotFound(true)
         }
       } finally {
         if (!cancelled) {
@@ -628,7 +657,7 @@ export default function App() {
       }
     }
 
-    loadCustomer()
+    refreshCustomer()
 
     return () => {
       cancelled = true
