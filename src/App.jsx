@@ -1,111 +1,151 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { customers, getCustomerBySlug } from './data/customers'
+import {
+  customers,
+  getCustomerBySlug,
+} from './data/customers'
+import { getPublicCustomer } from './services/publicProfiles'
 import './App.css'
 
-function getSlugFromPath() {
+const GENTAP_LOGO = '/gentap-logo.webp'
+
+function getCustomerSlug() {
   const match = window.location.pathname.match(/^\/p\/([^/]+)\/?$/)
-
-  if (!match) return null
-
-  try {
-    return decodeURIComponent(match[1])
-  } catch {
-    return null
-  }
+  return match ? decodeURIComponent(match[1]) : null
 }
 
-function getButtonIcon(icon) {
-  const icons = {
-    website: '🌐',
-    whatsapp: '💬',
-    instagram: '📷',
-    linkedin: '💼',
-    location: '📍',
-    email: '✉️',
-    phone: '📞',
-    brochure: '📄',
-    facebook: 'f',
-    youtube: '▶',
-    catalogue: '📚',
-  }
-
-  return icons[icon] || '↗'
+function getInitials(name = '') {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join('')
 }
 
-function isSafeDestination(url) {
-  if (typeof url !== 'string') return false
-
+function isValidLink(url = '') {
   return /^(https?:\/\/|mailto:|tel:)/i.test(url.trim())
 }
 
-function getPageUrl(customer) {
-  return `${window.location.origin}/p/${encodeURIComponent(customer.slug)}`
+function CustomerLogo({ customer }) {
+  const [imageError, setImageError] = useState(false)
+
+  if (customer.logo && !imageError) {
+    return (
+      <img
+        className="customer-logo-image"
+        src={customer.logo}
+        alt={`${customer.name} logo`}
+        onError={() => setImageError(true)}
+      />
+    )
+  }
+
+  return (
+    <div className="customer-logo-fallback">
+      {getInitials(customer.name)}
+    </div>
+  )
+}
+
+function SectionHeading({ eyebrow, title, description }) {
+  return (
+    <div className="section-heading">
+      {eyebrow && <span className="section-eyebrow">{eyebrow}</span>}
+      <h2>{title}</h2>
+      {description && <p>{description}</p>}
+    </div>
+  )
+}
+
+function SocialIcon({ id }) {
+  const icons = {
+    instagram: '◎',
+    facebook: 'f',
+    linkedin: 'in',
+    youtube: '▶',
+    x: '𝕏',
+    twitter: '𝕏',
+    website: '↗',
+    github: '⌘',
+    whatsapp: '◉',
+    telegram: '➤',
+  }
+
+  return <span className="social-icon">{icons[id] || '↗'}</span>
+}
+
+function ActionButton({ button }) {
+  if (!button.enabled || !isValidLink(button.url)) return null
+
+  const icons = {
+    website: '🌐',
+    whatsapp: '◉',
+    instagram: '◎',
+    linkedin: 'in',
+    facebook: 'f',
+    location: '⌖',
+    phone: '☎',
+    email: '✉',
+    brochure: '▤',
+    catalogue: '▤',
+  }
+
+  return (
+    <a
+      className="customer-link-button"
+      href={button.url}
+      target={button.url.startsWith('http') ? '_blank' : undefined}
+      rel={button.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+    >
+      <span className="customer-link-icon">
+        {icons[button.icon] || '↗'}
+      </span>
+      <span className="customer-link-label">{button.label}</span>
+      <span className="customer-link-arrow">↗</span>
+    </a>
+  )
 }
 
 function CustomerPage({ customer }) {
   const [copied, setCopied] = useState(false)
+  const [imageError, setImageError] = useState(false)
 
-  const pageUrl = getPageUrl(customer)
+  const pageUrl = `${window.location.origin}/p/${encodeURIComponent(customer.slug)}`
+  const theme = customer.theme || {}
 
-  const visibleButtons = customer.buttons.filter(
-    (button) =>
-      button.enabled &&
-      button.label &&
-      isSafeDestination(button.url),
+  const activeButtons = (customer.buttons || []).filter(
+    (button) => button.enabled && isValidLink(button.url)
   )
+
+  const activeSocialLinks = (customer.socialLinks || []).filter(
+    (link) => link.enabled && isValidLink(link.url)
+  )
+
+  const services = customer.services || []
+  const projects = customer.projects || []
+  const resources = customer.resources || []
+  const gallery = customer.gallery || []
+  const sections = customer.sections || {}
+
+  const contact = customer.contact || {
+    phone: customer.phone,
+    email: customer.email,
+    website: customer.website,
+    address: customer.location,
+  }
+
+  const hasContact = Object.values(contact).some(Boolean)
 
   async function copyPageLink() {
     try {
       await navigator.clipboard.writeText(pageUrl)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
+      window.setTimeout(() => setCopied(false), 2200)
     } catch {
       window.prompt('Copy your GenTap page link:', pageUrl)
     }
-  }
-
-  function downloadQRCode() {
-    const svg = document.querySelector('.qr-image svg')
-    if (!svg) return
-
-    const svgData = new XMLSerializer().serializeToString(svg)
-    const svgBlob = new Blob([svgData], {
-      type: 'image/svg+xml;charset=utf-8',
-    })
-    const url = URL.createObjectURL(svgBlob)
-
-    const image = new Image()
-
-    image.onload = () => {
-      const canvas = document.createElement('canvas')
-      const size = 1000
-
-      canvas.width = size
-      canvas.height = size
-
-      const context = canvas.getContext('2d')
-
-      if (!context) {
-        URL.revokeObjectURL(url)
-        return
-      }
-
-      context.fillStyle = '#ffffff'
-      context.fillRect(0, 0, size, size)
-      context.drawImage(image, 0, 0, size, size)
-
-      const downloadLink = document.createElement('a')
-      downloadLink.download = `${customer.slug}-gentap-qr.png`
-      downloadLink.href = canvas.toDataURL('image/png')
-      downloadLink.click()
-
-      URL.revokeObjectURL(url)
-    }
-
-    image.onerror = () => URL.revokeObjectURL(url)
-    image.src = url
   }
 
   async function sharePage() {
@@ -126,142 +166,487 @@ function CustomerPage({ customer }) {
     }
   }
 
-  const profileImage = customer.profileImage || customer.logo
+  function downloadQrCode() {
+    const svg = document.querySelector('.qr-image svg')
+    if (!svg) return
+
+    const serialized = new XMLSerializer().serializeToString(svg)
+    const blob = new Blob([serialized], {
+      type: 'image/svg+xml;charset=utf-8',
+    })
+
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+
+    anchor.href = url
+    anchor.download = `${customer.slug}-gentap-qr.svg`
+    anchor.click()
+
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 
   return (
     <main
       className="page-shell"
       style={{
-        '--card-primary': customer.theme?.primary || '#073F35',
-        '--card-secondary': customer.theme?.secondary || '#F2B44B',
-        '--card-background': customer.theme?.background || '#F8F4E9',
-        '--card-text': customer.theme?.text || '#052F28',
-        '--card-font': customer.theme?.font || 'DM Sans',
+        '--card-primary': theme.primary || '#073F35',
+        '--card-secondary': theme.secondary || '#F2B44B',
+        '--card-background': theme.background || '#F8F4E9',
+        '--card-text': theme.text || '#052F28',
+        '--card-font': `"${theme.font || 'DM Sans'}", sans-serif`,
       }}
     >
-      <section className="customer-card">
-        {customer.coverImage ? (
-          <div className="customer-cover">
-            <img
-              src={customer.coverImage}
-              alt={`${customer.name} cover`}
-            />
-          </div>
-        ) : (
-          <div className="customer-cover customer-cover-default" />
-        )}
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="GenTap home">
+          <img
+            className="brand-mark"
+            src={GENTAP_LOGO}
+            alt="GenTap logo"
+          />
+          <span>
+            GenTap<span className="brand-dot">.</span>
+          </span>
+        </a>
 
-        <div className="customer-content">
-          <div className="customer-profile">
-            {profileImage ? (
-              <img
-                className="customer-avatar"
-                src={profileImage}
-                alt={`${customer.name} profile`}
-              />
-            ) : (
-              <div className="customer-avatar customer-avatar-placeholder">
-                {customer.name?.charAt(0)?.toUpperCase() || 'G'}
+        <span className="preview-label">DIGITAL IDENTITY</span>
+
+        <button
+          className="share-button"
+          onClick={sharePage}
+          aria-label="Share customer page"
+        >
+          ↗
+        </button>
+      </header>
+
+      <article className="profile-card">
+        <section
+          className="cover"
+          style={
+            customer.coverImage
+              ? {
+                  backgroundImage: `linear-gradient(120deg, rgba(4,43,35,.48), rgba(7,63,53,.2)), url("${customer.coverImage}")`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                }
+              : undefined
+          }
+        >
+          <div className="cover-orb orb-one" />
+          <div className="cover-orb orb-two" />
+
+          <span className="cover-caption">
+            YOUR IDENTITY. CONNECTED.
+          </span>
+
+          <img
+            className="cover-symbol"
+            src={GENTAP_LOGO}
+            alt="GenTap"
+          />
+        </section>
+
+        <div className="profile-content">
+          <section className="identity-row">
+            <div className="avatar">
+              {customer.profileImage && !imageError ? (
+                <img
+                  src={customer.profileImage}
+                  alt={customer.name}
+                  onError={() => setImageError(true)}
+                />
+              ) : (
+                <CustomerLogo customer={customer} />
+              )}
+            </div>
+
+            <div className="identity-details">
+              <span className="verified">
+                <span>✓</span> Digital profile
+              </span>
+
+              <div className="customer-business-logo">
+                <CustomerLogo customer={customer} />
               </div>
-            )}
-
-            <div className="customer-heading">
-              <h1>{customer.name}</h1>
-              {customer.tagline && <p>{customer.tagline}</p>}
-            </div>
-          </div>
-
-          {customer.description && (
-            <p className="customer-description">
-              {customer.description}
-            </p>
-          )}
-
-          <div className="customer-links">
-            {visibleButtons.map((button) => (
-              <a
-                className="customer-link-button"
-                key={button.id}
-                href={button.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span className="customer-link-icon">
-                  {getButtonIcon(button.icon)}
-                </span>
-
-                <span className="customer-link-label">
-                  {button.label}
-                </span>
-
-                <span className="customer-link-arrow">↗</span>
-              </a>
-            ))}
-          </div>
-
-          <section className="qr-section">
-            <h2>Connect with us</h2>
-            <p>Scan this QR code to open our GenTap page.</p>
-
-            <div className="qr-image">
-              <QRCodeSVG
-                value={pageUrl}
-                size={180}
-                level="H"
-                includeMargin
-                bgColor="#ffffff"
-                fgColor="#073F35"
-              />
-            </div>
-
-            <div className="qr-actions">
-              <button type="button" onClick={downloadQRCode}>
-                Download QR Code
-              </button>
-
-              <button type="button" onClick={copyPageLink}>
-                {copied ? 'Link Copied!' : 'Copy Page Link'}
-              </button>
-
-              <button type="button" onClick={sharePage}>
-                Share Page
-              </button>
             </div>
           </section>
+
+          <section className="intro">
+            <p className="eyebrow">WELCOME TO</p>
+            <h1>{customer.name}</h1>
+
+            {customer.tagline && (
+              <p className="role">{customer.tagline}</p>
+            )}
+
+            {customer.description && (
+              <p className="bio">{customer.description}</p>
+            )}
+          </section>
+
+          {activeButtons.length > 0 && (
+            <section className="primary-actions">
+              <SectionHeading
+                eyebrow="CONNECT"
+                title="Let's connect"
+                description="Choose how you would like to connect with us."
+              />
+
+              <div className="customer-links">
+                {activeButtons.map((button) => (
+                  <ActionButton key={button.id} button={button} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {sections.contact !== false && hasContact && (
+            <section className="content-section contact-section">
+              <SectionHeading
+                eyebrow="GET IN TOUCH"
+                title="Contact information"
+              />
+
+              <div className="contact-grid">
+                {contact.phone && (
+                  <a href={`tel:${contact.phone}`}>
+                    <span>☎</span>
+                    <div>
+                      <small>Phone</small>
+                      <strong>{contact.phone}</strong>
+                    </div>
+                  </a>
+                )}
+
+                {contact.email && (
+                  <a href={`mailto:${contact.email}`}>
+                    <span>✉</span>
+                    <div>
+                      <small>Email</small>
+                      <strong>{contact.email}</strong>
+                    </div>
+                  </a>
+                )}
+
+                {contact.website && isValidLink(contact.website) && (
+                  <a
+                    href={contact.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>↗</span>
+                    <div>
+                      <small>Website</small>
+                      <strong>Visit website</strong>
+                    </div>
+                  </a>
+                )}
+
+                {contact.address && (
+                  <div className="contact-address">
+                    <span>⌖</span>
+                    <div>
+                      <small>Address</small>
+                      <strong>{contact.address}</strong>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {sections.services !== false && services.length > 0 && (
+            <section className="content-section">
+              <SectionHeading
+                eyebrow="WHAT WE DO"
+                title="Our services"
+                description="Explore what we can help you with."
+              />
+
+              <div className="service-grid">
+                {services.map((service, index) => (
+                  <div className="service-card" key={service.id || index}>
+                    {service.image && (
+                      <img src={service.image} alt="" />
+                    )}
+
+                    <div className="service-card-content">
+                      <span className="service-number">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+
+                      <h3>{service.title || service.name}</h3>
+
+                      {service.description && (
+                        <p>{service.description}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {sections.projects !== false && projects.length > 0 && (
+            <section className="content-section">
+              <SectionHeading
+                eyebrow="OUR WORK"
+                title="Featured projects"
+                description="A look at some of our work and achievements."
+              />
+
+              <div className="project-grid">
+                {projects.map((project, index) => (
+                  <article
+                    className="project-card"
+                    key={project.id || index}
+                  >
+                    {project.image && (
+                      <img
+                        className="project-image"
+                        src={project.image}
+                        alt={project.title || 'Project'}
+                      />
+                    )}
+
+                    <div className="project-content">
+                      <h3>{project.title}</h3>
+                      <p>{project.description}</p>
+
+                      {project.url && isValidLink(project.url) && (
+                        <a
+                          href={project.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          View project ↗
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {sections.resources !== false && resources.length > 0 && (
+            <section className="content-section">
+              <SectionHeading
+                eyebrow="EXPLORE"
+                title="Brochures & resources"
+                description="Access our catalogues, brochures and useful documents."
+              />
+
+              <div className="resource-list">
+                {resources.map((resource, index) => (
+                  <a
+                    className="resource-item"
+                    key={resource.id || index}
+                    href={resource.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span className="resource-icon">▤</span>
+
+                    <span>
+                      <strong>{resource.title}</strong>
+                      {resource.description && (
+                        <small>{resource.description}</small>
+                      )}
+                    </span>
+
+                    <span className="resource-arrow">↓</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {sections.gallery !== false && gallery.length > 0 && (
+            <section className="content-section">
+              <SectionHeading
+                eyebrow="OUR GALLERY"
+                title="A closer look"
+              />
+
+              <div className="gallery-grid">
+                {gallery.map((image, index) => (
+                  <img
+                    key={image.id || index}
+                    src={typeof image === 'string' ? image : image.url}
+                    alt={
+                      typeof image === 'string'
+                        ? `${customer.name} gallery ${index + 1}`
+                        : image.alt || customer.name
+                    }
+                    loading="lazy"
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {sections.socialLinks !== false && activeSocialLinks.length > 0 && (
+            <section className="content-section social-section">
+              <SectionHeading
+                eyebrow="FOLLOW ALONG"
+                title="Find us online"
+                description="Stay connected through our social channels."
+              />
+
+              <div className="social-links">
+                {activeSocialLinks.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={link.label}
+                  >
+                    <SocialIcon id={link.id} />
+                    <span>{link.label}</span>
+                    <span>↗</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {sections.qrCode !== false && (
+            <section className="qr-card">
+              <span className="section-eyebrow">STAY CONNECTED</span>
+              <h2>Connect with us</h2>
+              <p>
+                Scan this QR code to open our GenTap digital page.
+              </p>
+
+              <div className="qr-image">
+                <QRCodeSVG
+                  value={pageUrl}
+                  size={210}
+                  level="H"
+                  includeMargin
+                  fgColor={theme.primary || '#073F35'}
+                  bgColor="#FFFFFF"
+                  imageSettings={{
+                    src: GENTAP_LOGO,
+                    height: 38,
+                    width: 38,
+                    excavate: true,
+                  }}
+                />
+              </div>
+
+              <div className="qr-actions">
+                <button onClick={downloadQrCode}>
+                  Download QR Code
+                </button>
+
+                <button onClick={copyPageLink}>
+                  {copied ? 'Copied!' : 'Copy Page Link'}
+                </button>
+
+                <button onClick={sharePage}>
+                  Share Page
+                </button>
+              </div>
+            </section>
+          )}
         </div>
 
-        <footer className="customer-footer">
+        <footer className="profile-footer">
+          <img src={GENTAP_LOGO} alt="" />
           <span>Powered by GenTap</span>
         </footer>
-      </section>
+      </article>
+
+      <footer className="site-footer">
+        <span>GenTap</span>
+        <span>Your identity. Connected.</span>
+      </footer>
     </main>
   )
 }
 
 function NotFoundPage() {
   return (
-    <main className="page-shell">
-      <section className="not-found-card">
-        <h1>Page not found</h1>
-        <p>This GenTap page may not exist or may have been moved.</p>
-        <a href="/">Go to GenTap home</a>
-      </section>
+    <main className="not-found-page">
+      <img src={GENTAP_LOGO} alt="GenTap" />
+      <span className="section-eyebrow">PAGE NOT FOUND</span>
+      <h1>This digital page is unavailable.</h1>
+      <p>
+        The link may be incorrect, or this customer page may no longer
+        be active.
+      </p>
+      <a href="/">Return to GenTap</a>
     </main>
   )
 }
 
 export default function App() {
-  const slug = useMemo(() => getSlugFromPath(), [])
+  const slug = getCustomerSlug()
+  const [customer, setCustomer] = useState(null)
+  const [loading, setLoading] = useState(Boolean(slug))
+  const [notFound, setNotFound] = useState(false)
 
-  if (!slug) {
-    return customers.length > 0
-      ? <CustomerPage customer={customers[0]} />
-      : <NotFoundPage />
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadCustomer() {
+      if (!slug) {
+        const defaultCustomer = customers.find(
+          (item) => item.isActive !== false
+        )
+
+        setCustomer(defaultCustomer || null)
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+      setNotFound(false)
+
+      try {
+        const result = await getPublicCustomer(slug)
+
+        if (!cancelled) {
+          setCustomer(result)
+        }
+      } catch (error) {
+        console.error('Could not load public GenTap profile:', error)
+
+        const localCustomer = getCustomerBySlug(slug)
+
+        if (!cancelled) {
+          setCustomer(localCustomer || null)
+          setNotFound(!localCustomer)
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadCustomer()
+
+    return () => {
+      cancelled = true
+    }
+  }, [slug])
+
+  if (loading) {
+    return (
+      <main className="not-found-page">
+        <img src={GENTAP_LOGO} alt="GenTap" />
+        <h2>Loading your digital page...</h2>
+      </main>
+    )
   }
 
-  const customer = getCustomerBySlug(slug)
+  if (notFound || !customer) {
+    return <NotFoundPage />
+  }
 
-  return customer
-    ? <CustomerPage customer={customer} />
-    : <NotFoundPage />
+  return <CustomerPage customer={customer} />
 }
