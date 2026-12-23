@@ -1,6 +1,4 @@
-
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
-
+﻿
 :root {
   font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #102c26;
@@ -72,7 +70,7 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-family: Manrope, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 23px;
   font-weight: 800;
   letter-spacing: -1px;
@@ -220,7 +218,7 @@ img {
   place-items: center;
   background: #e8f0eb;
   color: #073f35;
-  font-family: Manrope, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 29px;
   font-weight: 800;
 }
@@ -275,7 +273,7 @@ img {
 .intro h1 {
   margin: 9px 0 5px;
   color: #073f35;
-  font-family: Manrope, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: clamp(30px, 6vw, 43px);
   font-weight: 800;
   letter-spacing: -1.8px;
@@ -304,7 +302,7 @@ img {
 .section-heading h2 {
   margin: 8px 0 6px;
   color: #103c30;
-  font-family: Manrope, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 23px;
   font-weight: 800;
   letter-spacing: -.7px;
@@ -637,7 +635,7 @@ img {
 .qr-card h2 {
   margin: 8px 0;
   color: #103c30;
-  font-family: Manrope, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 22px;
   font-weight: 800;
 }
@@ -736,7 +734,7 @@ img {
   max-width: 500px;
   margin: 12px 0;
   color: #103c30;
-  font-family: Manrope, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 30px;
 }
 
@@ -866,3 +864,4 @@ img {
     animation-iteration-count: 1 !important;
   }
 }
+
