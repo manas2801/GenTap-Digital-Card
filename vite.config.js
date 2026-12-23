@@ -11,10 +11,17 @@ export default defineConfig({
     setupFiles: './src/test/setup.js',
     css: true,
 
+    include: ['src/**/*.{test,spec}.{js,jsx}'],
+    exclude: [
+      'node_modules/**',
+      'dist/**',
+      'e2e/**',
+      'backend/**',
+    ],
+
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
-
       exclude: [
         'node_modules/',
         'dist/',
