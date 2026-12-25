@@ -1154,12 +1154,9 @@ a:focus-visible {
   --card-secondary: #d6b477;
   --card-background: #fbfcfa;
   --card-text: #172b29;
-  background:
-    radial-gradient(circle at 8% 12%, rgba(214,180,119,.16), transparent 26%),
-    radial-gradient(circle at 94% 52%, rgba(8,127,112,.10), transparent 28%),
-    linear-gradient(135deg,#f8faf7,#eef3ef);
-}
 
+  background: #0b5148;
+}
 .page-shell[data-theme-mode='dark'] {
   --card-background: #102522;
   --card-text: #f2f6f2;

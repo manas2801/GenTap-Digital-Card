@@ -1,10 +1,9 @@
-
 import './App.css'
 import { useState, useEffect, useCallback } from 'react'
 import profilePhoto from './assets/manas-profile.jpeg'
-import brandingImg from './assets/project-branding.png'
-import websiteImg from './assets/project-website.png'
-import strategyImg from './assets/project-strategy.png'
+import websiteImg from './assets/project-website.webp'
+import strategyImg from './assets/project-strategy.webp'
+import brandingImg from './assets/project-branding.webp'
 import Dashboard from './Dashboard'
 import Auth from './components/Auth'
 import { QRCodeSVG } from 'qrcode.react'
@@ -13,6 +12,7 @@ import {
   getAuthToken,
   setAuthToken,
 } from './services/api'
+import { getCustomerBySlug } from './data/customers'
 
 const STORAGE_KEY = 'gentap-profile-v1'
 const LEGACY_STORAGE_KEY = 'nexora-manas-profile-v1'
@@ -297,73 +297,67 @@ function App() {
     }
   }, [])
 
-  // Load a shared public GenTap card.
+  // Load a public GenTap card from static customer data.
   useEffect(() => {
     if (!isPublicRoute) return
 
-    let cancelled = false
+    setPublicCardLoading(true)
+    setPublicCardError('')
 
-    const loadPublicProfile = async () => {
-      setPublicCardLoading(true)
-      setPublicCardError('')
+    const customer = getCustomerBySlug(publicSlug)
 
-      try {
-        const response = await apiRequest(
-          `/profiles/public/${encodeURIComponent(publicSlug)}/`
-        )
-
-        if (cancelled) return
-
-        if (!response?.success || !response.profile) {
-          throw new Error('This GenTap profile could not be found.')
-        }
-
-        setProfile(mapServerProfile(response.profile))
-
-        setTheme({
-          ...defaultTheme,
-          ...(response.theme || {}),
-        })
-
-        setSocialLinks(
-          Array.isArray(response.social_links)
-            ? response.social_links
-            : []
-        )
-
-        setServices(
-          Array.isArray(response.services)
-            ? response.services
-            : []
-        )
-
-        setProjects(
-          Array.isArray(response.projects)
-            ? response.projects.map((project) => ({
-                ...project,
-                image: project.image || '',
-              }))
-            : []
-        )
-      } catch (error) {
-        if (!cancelled) {
-          console.error('Could not load public profile:', error)
-          setPublicCardError(
-            error.message || 'This GenTap profile is unavailable.'
-          )
-        }
-      } finally {
-        if (!cancelled) {
-          setPublicCardLoading(false)
-        }
-      }
+    if (!customer) {
+      setPublicCardError('This GenTap profile could not be found.')
+      setPublicCardLoading(false)
+      return
     }
 
-    loadPublicProfile()
+    const buttons = (customer.buttons || []).filter(
+      (button) => button.enabled && button.url
+    )
 
-    return () => {
-      cancelled = true
-    }
+    const website = buttons.find((button) => button.id === 'website')
+    const whatsapp = buttons.find((button) => button.id === 'whatsapp')
+    const phone = whatsapp?.url?.match(/wa\.me\/(\+?\d+)/)?.[1] || ''
+
+    setProfile({
+      name: customer.name || '',
+      slug: customer.slug,
+      role: customer.tagline || '',
+      company: customer.company || '',
+      email: customer.email || '',
+      phone: customer.phone || phone,
+      website: website?.url || customer.website || '',
+      bio: customer.description || '',
+      profile_image: customer.profileImage || customer.logo || '',
+      cover_image: customer.coverImage || '',
+      location: customer.location || '',
+      is_public: true,
+    })
+
+    setTheme({
+      ...defaultTheme,
+      primary_color: customer.theme?.primary || defaultTheme.primary_color,
+      secondary_color: customer.theme?.secondary || defaultTheme.secondary_color,
+      background_color: customer.theme?.background || defaultTheme.background_color,
+      text_color: customer.theme?.text || defaultTheme.text_color,
+      font_family: customer.theme?.font || defaultTheme.font_family,
+    })
+
+    setSocialLinks(
+      buttons
+        .filter((button) => !['website', 'whatsapp'].includes(button.id))
+        .map((button) => ({
+          id: button.id,
+          platform: button.id,
+          label: button.label,
+          url: button.url,
+        }))
+    )
+
+    setServices(Array.isArray(customer.services) ? customer.services : [])
+    setProjects(Array.isArray(customer.projects) ? customer.projects : [])
+    setPublicCardLoading(false)
   }, [isPublicRoute, publicSlug])
 
   // Load the signed-in owner's card content.
@@ -717,7 +711,7 @@ function App() {
           <div className="identity-row">
             <div className="avatar">
               <img
-                src={profile.profile_image || profilePhoto}
+                src={profile.profile_image || '/gentap-logo.webp'}
                 alt={profile.name || 'Profile'}
               />
               <i className="online-dot"></i>
