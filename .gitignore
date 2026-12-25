@@ -1,74 +1,33 @@
 
-# ==========================================
-# GEN TAP - FRONTEND (React + Vite)
-# ==========================================
-
+# Frontend dependencies
 node_modules/
 dist/
-dist-ssr/
-*.local
 
-# ==========================================
-# BACKEND (Python + Django)
-# ==========================================
-
-# Virtual environments
-venv/
-.venv/
-env/
-ENV/
-
-# Python cache
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Django local files
-db.sqlite3
-db.sqlite3-journal
-staticfiles/
-
-# Environment variables and secrets
+# Environment variables
 .env
 .env.*
 !.env.example
 
-# Python testing and coverage
-.pytest_cache/
-.coverage
-htmlcov/
-.tox/
+# Backend Python files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
 
-# Build and package files
-build/
-*.egg-info/
-.eggs/
-wheels/
+# Django generated files
+backend/db.sqlite3
+backend/staticfiles/
+backend/media/
 
-# ==========================================
-# LOGS
-# ==========================================
-
-logs/
+# Logs
 *.log
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
-# ==========================================
-# EDITORS AND OPERATING SYSTEM
-# ==========================================
-
-.vscode/*
-!.vscode/extensions.json
-
+# IDE files
+.vscode/
 .idea/
+
+# Operating system files
 .DS_Store
 Thumbs.db
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?

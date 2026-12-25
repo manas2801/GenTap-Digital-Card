@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react'
 import './Dashboard.css'
 import { apiRequest } from './services/api'
@@ -48,9 +49,8 @@ const tabs = [
   'Appearance',
 ]
 
-function Dashboard({ onBack, profile, onProfileChange }) {
+function Dashboard({ onBack, onLogout, profile, onProfileChange }) {
   const [activeTab, setActiveTab] = useState('Overview')
-
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saveMessage, setSaveMessage] = useState('')
@@ -70,7 +70,6 @@ function Dashboard({ onBack, profile, onProfileChange }) {
   const [editingProject, setEditingProject] = useState(null)
 
   const [projectImage, setProjectImage] = useState(null)
-
   const [profileImageFile, setProfileImageFile] = useState(null)
   const [coverImageFile, setCoverImageFile] = useState(null)
   const [profileImagePreview, setProfileImagePreview] = useState('')
@@ -80,10 +79,8 @@ function Dashboard({ onBack, profile, onProfileChange }) {
   const [savingService, setSavingService] = useState(false)
   const [savingProject, setSavingProject] = useState(false)
   const [savingTheme, setSavingTheme] = useState(false)
-
   const [themeExists, setThemeExists] = useState(false)
 
-  // Keep track of temporary image previews so they can be released.
   const previewUrls = useRef(new Set())
 
   useEffect(() => {
@@ -99,10 +96,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
   }
 
   const update = (field, value) => {
-    onProfileChange({
-      ...profile,
-      [field]: value,
-    })
+    onProfileChange({ ...profile, [field]: value })
     setSaveMessage('')
   }
 
@@ -146,7 +140,6 @@ function Dashboard({ onBack, profile, onProfileChange }) {
         })
         setThemeExists(true)
       } else if (results[3].reason?.status === 404) {
-        // Create a default theme only when the server confirms it is missing.
         try {
           const created = await apiRequest('/cards/theme/', {
             method: 'POST',
@@ -184,6 +177,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
     loadDashboardData()
   }, [])
 
+  // Save basic profile information.
   const handleSaveProfile = async () => {
     setSaving(true)
     showMessage('')
@@ -200,12 +194,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
       })
 
       const updatedProfile = data.profile || data
-
-      onProfileChange({
-        ...profile,
-        ...updatedProfile,
-      })
-
+      onProfileChange({ ...profile, ...updatedProfile })
       showMessage('Profile updated successfully!')
     } catch (error) {
       showMessage(error.message || 'Could not save your profile.', true)
@@ -214,6 +203,45 @@ function Dashboard({ onBack, profile, onProfileChange }) {
     }
   }
 
+  // Control whether the public profile link is accessible.
+  const handleVisibilityChange = async () => {
+    const nextVisibility = profile.is_public === false
+
+    setSaving(true)
+    showMessage('')
+
+    try {
+      const data = await apiRequest('/profiles/me/', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          is_public: nextVisibility,
+        }),
+      })
+
+      const updatedProfile = data.profile || data
+
+      onProfileChange({
+        ...profile,
+        ...updatedProfile,
+        is_public: nextVisibility,
+      })
+
+      showMessage(
+        nextVisibility
+          ? 'Your profile is now public.'
+          : 'Your profile is now private.'
+      )
+    } catch (error) {
+      showMessage(
+        error.message || 'Could not update profile visibility.',
+        true
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Profile and cover image uploads.
   const handleImageSelection = (event, imageType) => {
     const file = event.target.files?.[0]
     if (!file) return
@@ -238,7 +266,6 @@ function Dashboard({ onBack, profile, onProfileChange }) {
         URL.revokeObjectURL(profileImagePreview)
         previewUrls.current.delete(profileImagePreview)
       }
-
       setProfileImageFile(file)
       setProfileImagePreview(previewUrl)
     } else {
@@ -246,7 +273,6 @@ function Dashboard({ onBack, profile, onProfileChange }) {
         URL.revokeObjectURL(coverImagePreview)
         previewUrls.current.delete(coverImagePreview)
       }
-
       setCoverImageFile(file)
       setCoverImagePreview(previewUrl)
     }
@@ -256,10 +282,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
 
   const handleSaveImages = async () => {
     if (!profileImageFile && !coverImageFile) {
-      showMessage(
-        'Please choose a profile photo or cover image first.',
-        true
-      )
+      showMessage('Please choose an image first.', true)
       return
     }
 
@@ -283,11 +306,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
       })
 
       const updatedProfile = data.profile || data
-
-      onProfileChange({
-        ...profile,
-        ...updatedProfile,
-      })
+      onProfileChange({ ...profile, ...updatedProfile })
 
       setProfileImageFile(null)
       setCoverImageFile(null)
@@ -304,7 +323,6 @@ function Dashboard({ onBack, profile, onProfileChange }) {
 
       setProfileImagePreview('')
       setCoverImagePreview('')
-
       showMessage('Profile images uploaded successfully!')
     } catch (error) {
       showMessage(error.message || 'Could not upload profile images.', true)
@@ -313,6 +331,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
     }
   }
 
+  // Contact details.
   const handleSaveContact = async () => {
     setSaving(true)
     showMessage('')
@@ -329,12 +348,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
       })
 
       const updatedProfile = data.profile || data
-
-      onProfileChange({
-        ...profile,
-        ...updatedProfile,
-      })
-
+      onProfileChange({ ...profile, ...updatedProfile })
       showMessage('Contact details saved successfully!')
     } catch (error) {
       showMessage(error.message || 'Could not save contact details.', true)
@@ -343,6 +357,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
     }
   }
 
+  // Social links.
   const handleSocialSubmit = async (event) => {
     event.preventDefault()
     setSavingSocial(true)
@@ -408,6 +423,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
     }
   }
 
+  // Services.
   const handleServiceSubmit = async (event) => {
     event.preventDefault()
     setSavingService(true)
@@ -473,6 +489,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
     }
   }
 
+  // Projects.
   const handleProjectSubmit = async (event) => {
     event.preventDefault()
     setSavingProject(true)
@@ -551,6 +568,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
     }
   }
 
+  // Appearance settings.
   const handleSaveTheme = async () => {
     setSavingTheme(true)
     showMessage('')
@@ -608,6 +626,13 @@ function Dashboard({ onBack, profile, onProfileChange }) {
     </label>
   )
 
+  const initials = (profile.name || 'GenTap')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('')
+
   return (
     <div className="dashboard">
       <aside className="dash-sidebar">
@@ -636,12 +661,22 @@ function Dashboard({ onBack, profile, onProfileChange }) {
 
         <div className="dash-sidebar-bottom">
           <div className="dash-user">
-            <div className="dash-avatar">MM</div>
+            <div className="dash-avatar">{initials}</div>
             <div>
-              <strong>{profile.name}</strong>
+              <strong>{profile.name || 'Your profile'}</strong>
               <small>Personal account</small>
             </div>
           </div>
+
+          <button
+            type="button"
+            className="dash-back-button"
+            onClick={onLogout}
+            style={{ width: '100%', marginTop: 14 }}
+          >
+            Log out
+          </button>
+
           <span className="dash-powered">POWERED BY GENTAP</span>
         </div>
       </aside>
@@ -657,7 +692,10 @@ function Dashboard({ onBack, profile, onProfileChange }) {
               ← Back to public profile
             </button>
           </div>
-          <span className="dash-status">● Profile active</span>
+
+          <span className="dash-status">
+            ● {profile.is_public === false ? 'Profile private' : 'Profile active'}
+          </span>
         </header>
 
         {loading ? (
@@ -709,6 +747,54 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                 </div>
 
                 <section className="dash-panel">
+                  <p className="dash-panel-label">PROFILE VISIBILITY</p>
+                  <h2>Control your digital identity</h2>
+                  <p className="dash-description">
+                    Choose whether people can access your GenTap digital
+                    business card using its public profile link.
+                  </p>
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 16,
+                      marginTop: 20,
+                    }}
+                  >
+                    <div>
+                      <strong>
+                        {profile.is_public === false
+                          ? 'Private profile'
+                          : 'Public profile'}
+                      </strong>
+                      <p className="dash-description">
+                        {profile.is_public === false
+                          ? 'Your public profile is currently unavailable.'
+                          : 'People with your profile link can view your card.'}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="dash-save"
+                      disabled={saving}
+                      onClick={handleVisibilityChange}
+                    >
+                      {saving
+                        ? 'Updating...'
+                        : profile.is_public === false
+                          ? 'Make profile public'
+                          : 'Make profile private'}
+                    </button>
+                  </div>
+
+                  {renderMessage()}
+                </section>
+
+                <section className="dash-panel">
                   <div className="dash-panel-heading">
                     <div>
                       <p>YOUR DIGITAL CARD</p>
@@ -728,14 +814,18 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                         style={{ objectFit: 'cover' }}
                       />
                     ) : (
-                      <div className="dash-preview-avatar">MM</div>
+                      <div className="dash-preview-avatar">{initials}</div>
                     )}
+
                     <div>
                       <h3>{profile.name}</h3>
                       <p>{profile.role} at {profile.company}</p>
                       <span>GenTap · Digital Business Profile</span>
                     </div>
-                    <span className="dash-live">LIVE</span>
+
+                    <span className="dash-live">
+                      {profile.is_public === false ? 'PRIVATE' : 'LIVE'}
+                    </span>
                   </div>
                 </section>
 
@@ -750,6 +840,9 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                     </button>
                     <button onClick={() => setActiveTab('Social Links')}>
                       ＋ Manage social links
+                    </button>
+                    <button onClick={() => setActiveTab('Services')}>
+                      ＋ Manage services
                     </button>
                     <button onClick={() => setActiveTab('Projects')}>
                       ＋ Manage projects
@@ -789,6 +882,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                     <p className="dash-description">
                       Choose a square image. Maximum size: 5 MB.
                     </p>
+
                     <img
                       src={profileImagePreview || profile.profile_image || ''}
                       alt="Profile preview"
@@ -805,6 +899,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                             : 'none',
                       }}
                     />
+
                     <label className="dash-field">
                       Upload profile photo
                       <input
@@ -815,6 +910,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                         }
                       />
                     </label>
+
                     {profileImageFile && (
                       <small className="dash-description">
                         Selected: {profileImageFile.name}
@@ -836,6 +932,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                     <p className="dash-description">
                       Choose a wide image for your card header. Maximum size: 5 MB.
                     </p>
+
                     <img
                       src={coverImagePreview || profile.cover_image || ''}
                       alt="Cover preview"
@@ -852,6 +949,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                             : 'none',
                       }}
                     />
+
                     <label className="dash-field">
                       Upload cover image
                       <input
@@ -862,6 +960,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                         }
                       />
                     </label>
+
                     {coverImageFile && (
                       <small className="dash-description">
                         Selected: {coverImageFile.name}
@@ -882,9 +981,11 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                 {renderField('Full name', profile.name, (value) =>
                   update('name', value)
                 )}
+
                 {renderField('Designation', profile.role, (value) =>
                   update('role', value)
                 )}
+
                 {renderField('Company', profile.company, (value) =>
                   update('company', value)
                 )}
@@ -917,12 +1018,15 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                 {renderField('Email address', profile.email, (value) =>
                   update('email', value), 'email'
                 )}
+
                 {renderField('Phone number', profile.phone, (value) =>
                   update('phone', value), 'tel'
                 )}
+
                 {renderField('Website', profile.website, (value) =>
                   update('website', value), 'url'
                 )}
+
                 {renderField('Location', profile.location, (value) =>
                   update('location', value)
                 )}
@@ -1300,9 +1404,11 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                     <p className="dash-description">
                       {item.is_visible ? 'Visible on card' : 'Hidden from card'}
                     </p>
+
                     {item.project_url && (
                       <p className="dash-description">{item.project_url}</p>
                     )}
+
                     {item.image && (
                       <img
                         src={item.image}
@@ -1315,6 +1421,7 @@ function Dashboard({ onBack, profile, onProfileChange }) {
                         }}
                       />
                     )}
+
                     <button
                       className="dash-back-button"
                       onClick={() => editProject(item)}

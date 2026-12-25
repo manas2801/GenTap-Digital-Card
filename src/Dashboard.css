@@ -904,3 +904,205 @@
     font-size: 16px;
   }
 }
+
+
+/* =========================================================
+   GENTAP PREMIUM DASHBOARD THEME
+   ========================================================= */
+
+:root {
+  --dash-green: #092b27;
+  --dash-green-dark: #071f1c;
+  --dash-green-light: #087f70;
+  --dash-gold: #d6b477;
+  --dash-cream: #f7f8f5;
+  --dash-bg: #f3f6f3;
+  --dash-white: #ffffff;
+  --dash-text: #172b29;
+  --dash-muted: #71817a;
+  --dash-border: #e2eae4;
+  --dash-shadow: 0 16px 42px rgba(9,43,39,.075);
+  --dash-radius: 20px;
+  --dash-transition: 220ms ease;
+}
+
+.dashboard {
+  background:
+    radial-gradient(circle at 88% 4%,rgba(214,180,119,.13),transparent 25%),
+    radial-gradient(circle at 4% 90%,rgba(8,127,112,.055),transparent 28%),
+    #f3f6f3;
+  color: #172b29;
+}
+
+.dash-sidebar {
+  background:
+    radial-gradient(circle at 12% 4%,rgba(214,180,119,.15),transparent 29%),
+    linear-gradient(165deg,#092b27 0%,#071f1c 68%,#061714 100%);
+  box-shadow: 8px 0 30px rgba(9,43,39,.07);
+}
+
+.dash-label,
+.dash-panel-label { color: #b9cfc5; }
+
+.dash-nav span { color: #d6b477; }
+
+.dash-nav.active {
+  background: linear-gradient(110deg,rgba(214,180,119,.22),rgba(214,180,119,.075));
+  border-color: rgba(214,180,119,.28);
+}
+
+.dash-nav.active span { color: #e4c995; }
+
+.dash-avatar {
+  border-color: rgba(214,180,119,.55);
+  background: rgba(214,180,119,.15);
+  color: #e4c995;
+}
+
+.dash-main { padding-top: 40px; }
+
+.dash-topbar h1 {
+  color: #092b27;
+  letter-spacing: -1.6px;
+}
+
+.dash-status {
+  border-color: #d8e9df;
+  background: #edf7f0;
+  color: #218052;
+}
+
+.dash-back-button { color: #087f70; }
+.dash-back-button:hover { color: #a47d3e; }
+
+.dash-save,
+.dash-panel-heading > button {
+  border-radius: 12px;
+  background: linear-gradient(110deg,#092b27,#087f70);
+  box-shadow: 0 7px 18px rgba(9,43,39,.15);
+}
+
+.dash-save:hover,
+.dash-panel-heading > button:hover {
+  background: linear-gradient(110deg,#0b3a34,#09927f);
+  box-shadow: 0 12px 24px rgba(9,43,39,.20);
+}
+
+.dash-welcome {
+  border-color: rgba(214,180,119,.28);
+  border-radius: 23px;
+  background:
+    radial-gradient(circle at 85% 20%,rgba(214,180,119,.21),transparent 30%),
+    radial-gradient(circle at 8% 100%,rgba(8,127,112,.32),transparent 42%),
+    linear-gradient(120deg,#092b27,#0b5148 76%);
+  box-shadow: 0 18px 42px rgba(9,43,39,.14);
+}
+
+.dash-welcome p { color: #e4c995; }
+
+.dash-stats > div,
+.dash-panel {
+  border-color: #e2eae4;
+  border-radius: 18px;
+  box-shadow: 0 6px 22px rgba(9,43,39,.035);
+}
+
+.dash-stats > div:hover {
+  border-color: rgba(8,127,112,.22);
+  box-shadow: var(--dash-shadow);
+}
+
+.dash-stats strong { color: #087f70; }
+
+.dash-panel h2 { color: #092b27; }
+.dash-panel-heading > div > p { color: #a47d3e; }
+
+.dash-profile-preview {
+  border-color: #e3ebe5;
+  border-radius: 16px;
+  background: #f7faf7;
+}
+
+.dash-preview-avatar {
+  border-color: #d6b477;
+  background: #092b27;
+  color: #e4c995;
+}
+
+.dash-profile-preview h3 { color: #092b27; }
+
+.dash-quick-actions button {
+  border-radius: 12px;
+  background: #f8faf8;
+  color: #087f70;
+}
+
+.dash-quick-actions button:hover {
+  border-color: #d6b477;
+  background: #fffaf0;
+}
+
+.dash-field { color: #526b62; }
+
+.dash-field input,
+.dash-field textarea,
+.dash-field select {
+  border-color: #dfe8e1;
+  border-radius: 12px;
+  background: #fbfcfb;
+  color: #172b29;
+}
+
+.dash-field input:focus,
+.dash-field textarea:focus,
+.dash-field select:focus {
+  border-color: #087f70;
+  box-shadow: 0 0 0 4px rgba(8,127,112,.10);
+}
+
+.dash-field input[type='checkbox'],
+.dash-panel input[type='checkbox'] {
+  accent-color: #087f70;
+}
+
+.dash-field input[type='file']::file-selector-button {
+  background: #e8f1ec;
+  color: #087f70;
+}
+
+.dash-panel .dash-panel {
+  border-color: #e5ece6;
+  background: #f8faf8;
+}
+
+.dashboard [role='status'] {
+  border-color: rgba(33,128,82,.18);
+  border-radius: 11px;
+  background: #eff8f1;
+}
+
+.dashboard button:focus-visible {
+  outline-color: rgba(214,180,119,.9);
+}
+
+@media (max-width:760px) {
+  .dash-sidebar {
+    background:
+      radial-gradient(circle at 90% 0%,rgba(214,180,119,.13),transparent 30%),
+      linear-gradient(165deg,#092b27,#071f1c);
+  }
+
+  .dash-main { padding-top: 25px; }
+  .dash-panel { border-radius: 16px; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .dash-sidebar *,
+  .dash-main *,
+  .dash-main *::before,
+  .dash-main *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+

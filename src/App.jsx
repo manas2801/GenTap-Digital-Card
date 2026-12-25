@@ -1,6 +1,6 @@
 
 import './App.css'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import profilePhoto from './assets/manas-profile.jpeg'
 import brandingImg from './assets/project-branding.png'
 import websiteImg from './assets/project-website.png'
@@ -14,7 +14,8 @@ import {
   setAuthToken,
 } from './services/api'
 
-const STORAGE_KEY = 'nexora-manas-profile-v1'
+const STORAGE_KEY = 'gentap-profile-v1'
+const LEGACY_STORAGE_KEY = 'nexora-manas-profile-v1'
 
 const getPublicProfileSlug = () => {
   const match = window.location.pathname.match(/^\/p\/([^/]+)\/?$/)
@@ -91,37 +92,34 @@ const defaultProjects = [
 
 function getSavedProfile() {
   try {
-    const savedProfile = localStorage.getItem(STORAGE_KEY)
+    let saved = localStorage.getItem(STORAGE_KEY)
 
-    if (savedProfile) {
-      const parsedProfile = JSON.parse(savedProfile)
+    if (!saved) {
+      saved = localStorage.getItem(LEGACY_STORAGE_KEY)
 
-      const validProfile = Object.fromEntries(
-        Object.entries(parsedProfile).filter(
-          ([, value]) =>
-            value !== '' &&
-            value !== null &&
-            value !== undefined
-        )
-      )
+      if (saved) {
+        localStorage.setItem(STORAGE_KEY, saved)
+      }
+    }
 
+    if (saved) {
       return {
         ...defaultProfile,
-        ...validProfile,
+        ...JSON.parse(saved),
       }
     }
   } catch (error) {
     console.error('Could not load saved profile:', error)
   }
 
-  return defaultProfile
+  return { ...defaultProfile }
 }
 
 function createInitialProfile(user) {
   const savedProfile = getSavedProfile()
 
   if (
-    user.email?.toLowerCase() ===
+    user?.email?.toLowerCase() ===
     defaultProfile.email.toLowerCase()
   ) {
     return {
@@ -131,31 +129,46 @@ function createInitialProfile(user) {
   }
 
   return {
-    name: `${user.first_name || ''} ${user.last_name || ''}`.trim(),
+    name: `${user?.first_name || ''} ${user?.last_name || ''}`.trim(),
     role: '',
     company: '',
-    email: user.email || '',
+    email: user?.email || '',
     phone: '',
     website: '',
     bio: '',
+    location: '',
+    is_public: true,
   }
 }
 
 function mapServerProfile(response) {
   const serverProfile = response?.profile || response
-  const savedProfile = getSavedProfile()
+
+  if (!serverProfile || typeof serverProfile !== 'object') {
+    throw new Error('The server returned an invalid profile.')
+  }
 
   return {
-    ...savedProfile,
+    name: serverProfile.name ?? '',
+    slug: serverProfile.slug ?? '',
+    role: serverProfile.role ?? '',
+    company: serverProfile.company ?? '',
+    email: serverProfile.email ?? '',
+    phone: serverProfile.phone ?? '',
+    website: serverProfile.website ?? '',
+    bio: serverProfile.bio ?? '',
+    profile_image: serverProfile.profile_image ?? '',
+    cover_image: serverProfile.cover_image ?? '',
+    location: serverProfile.location ?? '',
+    is_public: serverProfile.is_public ?? true,
     ...serverProfile,
-    name: serverProfile?.name || savedProfile.name,
-    role: serverProfile?.role || savedProfile.role,
-    company: serverProfile?.company || savedProfile.company,
-    email: serverProfile?.email || savedProfile.email,
-    phone: serverProfile?.phone || savedProfile.phone,
-    website: serverProfile?.website || savedProfile.website,
-    bio: serverProfile?.bio || savedProfile.bio,
   }
+}
+
+function getList(response) {
+  if (Array.isArray(response)) return response
+  if (Array.isArray(response?.results)) return response.results
+  return []
 }
 
 function App() {
@@ -182,58 +195,107 @@ function App() {
 
   const [cardRefreshKey, setCardRefreshKey] = useState(0)
 
-  useEffect(() => {
-    if (!isPublicRoute) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile))
-    }
-  }, [profile, isPublicRoute])
+  const notify = useCallback((text) => {
+    setMessage(text)
+    window.setTimeout(() => setMessage(''), 2500)
+  }, [])
 
-  // Restore an existing login session.
   useEffect(() => {
+    if (!isPublicRoute && !authUser) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(profile))
+      } catch (error) {
+        console.error('Could not save local profile:', error)
+      }
+    }
+  }, [profile, isPublicRoute, authUser])
+
+  const loadOrCreateProfile = useCallback(async (user) => {
+    let response
+
+    try {
+      response = await apiRequest('/profiles/me/')
+    } catch (error) {
+      if (error.status !== 404) {
+        throw error
+      }
+
+      const initialProfile = createInitialProfile(user)
+
+      response = await apiRequest('/profiles/me/', {
+        method: 'POST',
+        body: JSON.stringify(initialProfile),
+      })
+    }
+
+    return mapServerProfile(response)
+  }, [])
+
+  // Restore an existing authenticated session.
+  useEffect(() => {
+    let cancelled = false
+
     const restoreSession = async () => {
       if (isPublicRoute) {
         setCheckingSession(false)
         return
       }
 
-      const token = getAuthToken()
-
-      if (!token) {
+      if (!getAuthToken()) {
         setCheckingSession(false)
         return
       }
 
       try {
-        const user = await apiRequest('/accounts/me/')
-        setAuthUser(user)
+        const userResponse = await apiRequest('/accounts/me/')
+        const user = userResponse?.user
 
-        let serverProfile
-
-        try {
-          serverProfile = await apiRequest('/profiles/me/')
-        } catch (error) {
-          if (error.status !== 404) throw error
-
-          const initialProfile = createInitialProfile(user)
-
-          serverProfile = await apiRequest('/profiles/me/', {
-            method: 'POST',
-            body: JSON.stringify(initialProfile),
-          })
+        if (!user) {
+          throw new Error('Could not verify your account session.')
         }
 
-        setProfile(mapServerProfile(serverProfile))
+        const serverProfile = await loadOrCreateProfile(user)
+
+        if (cancelled) return
+
+        setProfile(serverProfile)
+        setAuthUser(user)
       } catch (error) {
         console.error('Could not restore login session:', error)
         setAuthToken('')
         setAuthUser(null)
       } finally {
-        setCheckingSession(false)
+        if (!cancelled) {
+          setCheckingSession(false)
+        }
       }
     }
 
     restoreSession()
-  }, [isPublicRoute])
+
+    return () => {
+      cancelled = true
+    }
+  }, [isPublicRoute, loadOrCreateProfile])
+
+  // Handle expired or invalid authentication tokens.
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setAuthUser(null)
+      setShowDashboard(false)
+      setShowAuth(false)
+      setAuthToken('')
+    }
+
+    window.addEventListener('gentap:unauthorized', handleUnauthorized)
+
+    return () => {
+      window.removeEventListener(
+        'gentap:unauthorized',
+        handleUnauthorized
+      )
+    }
+  }, [])
 
   // Load a shared public GenTap card.
   useEffect(() => {
@@ -256,7 +318,8 @@ function App() {
           throw new Error('This GenTap profile could not be found.')
         }
 
-        setProfile(response.profile)
+        setProfile(mapServerProfile(response.profile))
+
         setTheme({
           ...defaultTheme,
           ...(response.theme || {}),
@@ -284,8 +347,7 @@ function App() {
         )
       } catch (error) {
         if (!cancelled) {
-          console.error('Could not load public GenTap profile:', error)
-
+          console.error('Could not load public profile:', error)
           setPublicCardError(
             error.message || 'This GenTap profile is unavailable.'
           )
@@ -304,25 +366,13 @@ function App() {
     }
   }, [isPublicRoute, publicSlug])
 
-  // Load the signed-in owner's card data.
+  // Load the signed-in owner's card content.
   useEffect(() => {
-    if (isPublicRoute) return
-
-    if (!authUser) {
-      setSocialLinks([])
-      setServices(defaultServices)
-      setProjects(defaultProjects)
-      setTheme(defaultTheme)
-      return
-    }
+    if (isPublicRoute || !authUser) return
 
     let cancelled = false
 
-    const loadPublicCardData = async () => {
-      setSocialLinks([])
-      setServices([])
-      setProjects([])
-
+    const loadOwnerCardData = async () => {
       const results = await Promise.allSettled([
         apiRequest('/cards/social-links/'),
         apiRequest('/cards/services/'),
@@ -333,26 +383,17 @@ function App() {
       if (cancelled) return
 
       if (results[0].status === 'fulfilled') {
-        const data = results[0].value
-        const items = Array.isArray(data)
-          ? data
-          : data.results || []
-
         setSocialLinks(
-          items.filter((item) => item.is_visible)
+          getList(results[0].value).filter((item) => item.is_visible)
         )
       } else {
         console.error('Could not load social links:', results[0].reason)
+        setSocialLinks([])
       }
 
       if (results[1].status === 'fulfilled') {
-        const data = results[1].value
-        const items = Array.isArray(data)
-          ? data
-          : data.results || []
-
         setServices(
-          items
+          getList(results[1].value)
             .filter((item) => item.is_visible)
             .map((item) => ({
               ...item,
@@ -361,16 +402,12 @@ function App() {
         )
       } else {
         console.error('Could not load services:', results[1].reason)
+        setServices([])
       }
 
       if (results[2].status === 'fulfilled') {
-        const data = results[2].value
-        const items = Array.isArray(data)
-          ? data
-          : data.results || []
-
         setProjects(
-          items
+          getList(results[2].value)
             .filter((item) => item.is_visible)
             .map((item) => ({
               ...item,
@@ -379,67 +416,79 @@ function App() {
         )
       } else {
         console.error('Could not load projects:', results[2].reason)
+        setProjects([])
       }
 
       if (results[3].status === 'fulfilled') {
-        const themeResponse = results[3].value
-
         setTheme({
           ...defaultTheme,
-          ...(themeResponse.theme || themeResponse || {}),
+          ...(results[3].value?.theme || results[3].value || {}),
         })
       } else {
         setTheme(defaultTheme)
       }
     }
 
-    loadPublicCardData()
+    loadOwnerCardData()
 
     return () => {
       cancelled = true
     }
   }, [authUser, cardRefreshKey, isPublicRoute])
 
-  const notify = (text) => {
-    setMessage(text)
-    window.setTimeout(() => setMessage(''), 2500)
-  }
-
   const handleLogin = async (user) => {
-    setAuthUser(user)
-
-    let serverProfile
-
-    try {
-      serverProfile = await apiRequest('/profiles/me/')
-    } catch (error) {
-      if (error.status !== 404) throw error
-
-      const initialProfile = createInitialProfile(user)
-
-      serverProfile = await apiRequest('/profiles/me/', {
-        method: 'POST',
-        body: JSON.stringify(initialProfile),
-      })
+    if (!user) {
+      throw new Error('Account information was not returned by the server.')
     }
 
-    setProfile(mapServerProfile(serverProfile))
+    const serverProfile = await loadOrCreateProfile(user)
+
+    setProfile(serverProfile)
+    setAuthUser(user)
     setShowAuth(false)
     setShowDashboard(true)
   }
 
+  const handleLogout = async () => {
+    try {
+      await apiRequest('/accounts/logout/', {
+        method: 'POST',
+      })
+    } catch (error) {
+      console.error('Logout request failed:', error)
+    } finally {
+      setAuthToken('')
+      setAuthUser(null)
+      setShowDashboard(false)
+      setShowAuth(false)
+      setProfile(getSavedProfile())
+      setSocialLinks([])
+      setServices(defaultServices)
+      setProjects(defaultProjects)
+      setTheme(defaultTheme)
+      notify('You have been logged out.')
+    }
+  }
+
   const saveContact = () => {
+    const escapeVCard = (value) =>
+      String(value || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\n/g, '\\n')
+        .replace(/,/g, '\\,')
+        .replace(/;/g, '\\;')
+
     const vcard = [
       'BEGIN:VCARD',
       'VERSION:3.0',
-      `FN:${profile.name}`,
-      `ORG:${profile.company}`,
-      `TITLE:${profile.role}`,
-      `TEL:${profile.phone}`,
-      `EMAIL:${profile.email}`,
-      `URL:${profile.website}`,
+      `FN:${escapeVCard(profile.name)}`,
+      `ORG:${escapeVCard(profile.company)}`,
+      `TITLE:${escapeVCard(profile.role)}`,
+      `TEL:${escapeVCard(profile.phone)}`,
+      `EMAIL:${escapeVCard(profile.email)}`,
+      `URL:${escapeVCard(profile.website)}`,
       'END:VCARD',
-    ].join('\n')
+    ].join('\r\n')
 
     const file = new Blob(
       [vcard],
@@ -449,12 +498,17 @@ function App() {
     const url = URL.createObjectURL(file)
     const link = document.createElement('a')
 
+    const filename = (profile.name || 'GenTap-Contact')
+      .trim()
+      .replace(/[^a-z0-9]+/gi, '-')
+      .replace(/^-|-$/g, '')
+
     link.href = url
-    link.download = 'Manas-Mayank.vcf'
+    link.download = `${filename || 'GenTap-Contact'}.vcf`
     link.click()
 
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-    notify('Contact card downloaded successfully')
+    notify('Contact card downloaded successfully.')
   }
 
   const getShareableProfileUrl = () => {
@@ -476,7 +530,6 @@ function App() {
 
   const downloadQR = () => {
     const svg = document.querySelector('.qr-image svg')
-
     if (!svg) return
 
     const svgData = new XMLSerializer().serializeToString(svg)
@@ -490,7 +543,7 @@ function App() {
     const link = document.createElement('a')
 
     link.href = url
-    link.download = 'GenTap-Manas-QR.svg'
+    link.download = 'GenTap-QR.svg'
     link.click()
 
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
@@ -505,7 +558,6 @@ function App() {
             src="/gentap-logo.webp"
             alt="GenTap"
           />
-
           <p className="auth-description">
             Loading your GenTap experience...
           </p>
@@ -523,7 +575,6 @@ function App() {
             src="/gentap-logo.webp"
             alt="GenTap"
           />
-
           <p className="auth-description">
             Loading this GenTap digital card...
           </p>
@@ -541,13 +592,10 @@ function App() {
             src="/gentap-logo.webp"
             alt="GenTap"
           />
-
           <h2>Profile unavailable</h2>
-
           <p className="auth-description">
             {publicCardError}
           </p>
-
           <a className="action-button primary" href="/">
             Visit GenTap
           </a>
@@ -569,6 +617,7 @@ function App() {
           setShowDashboard(false)
           setCardRefreshKey((previous) => previous + 1)
         }}
+        onLogout={handleLogout}
       />
     )
   }
@@ -594,7 +643,6 @@ function App() {
             src="/gentap-logo.webp"
             alt="GenTap logo"
           />
-
           <span>
             GenTap<span className="brand-dot">.</span>
           </span>
@@ -670,9 +718,8 @@ function App() {
             <div className="avatar">
               <img
                 src={profile.profile_image || profilePhoto}
-                alt={profile.name}
+                alt={profile.name || 'Profile'}
               />
-
               <i className="online-dot"></i>
             </div>
 
@@ -686,35 +733,42 @@ function App() {
 
             <h1>{profile.name}</h1>
 
-            <p className="role">
-              {profile.role} <span>at</span> {profile.company}
-            </p>
+            {(profile.role || profile.company) && (
+              <p className="role">
+                {profile.role}
+                {profile.role && profile.company && <span> at </span>}
+                {profile.company}
+              </p>
+            )}
 
-            <p className="bio">{profile.bio}</p>
+            {profile.bio && (
+              <p className="bio">{profile.bio}</p>
+            )}
           </div>
 
           <div className="primary-actions">
-            <a
-              className="action-button primary"
-              href={`tel:${profile.phone}`}
-            >
-              <span>☎</span> Call me
-            </a>
+            {profile.phone && (
+              <a
+                className="action-button primary"
+                href={`tel:${profile.phone}`}
+              >
+                <span>☎</span> Call me
+              </a>
+            )}
 
-            <a
-              className="action-button secondary"
-              href={`https://wa.me/${(profile.phone || '').replace(/\D/g, '')}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span>◉</span> WhatsApp
-            </a>
+            {profile.phone && (
+              <a
+                className="action-button secondary"
+                href={`https://wa.me/${profile.phone.replace(/\D/g, '')}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span>◉</span> WhatsApp
+              </a>
+            )}
           </div>
 
-          <button
-            className="save-button"
-            onClick={saveContact}
-          >
+          <button className="save-button" onClick={saveContact}>
             <span>↓</span> Save contact
           </button>
 
@@ -742,7 +796,7 @@ function App() {
                 />
               </div>
 
-              <strong>Scan to view my profile</strong>
+              <strong>Scan to view this profile</strong>
 
               <small>
                 Open your phone camera and scan the code.
@@ -768,12 +822,10 @@ function App() {
                 href={`mailto:${profile.email}`}
               >
                 <span className="detail-icon">✉</span>
-
                 <span className="detail-copy">
                   <small>Email</small>
                   <strong>{profile.email}</strong>
                 </span>
-
                 <span className="detail-arrow">↗</span>
               </a>
             )}
@@ -786,14 +838,22 @@ function App() {
                 rel="noreferrer"
               >
                 <span className="detail-icon">◎</span>
-
                 <span className="detail-copy">
                   <small>Portfolio</small>
                   <strong>Visit my portfolio</strong>
                 </span>
-
                 <span className="detail-arrow">↗</span>
               </a>
+            )}
+
+            {profile.location && (
+              <div className="detail-item">
+                <span className="detail-icon">⌖</span>
+                <span className="detail-copy">
+                  <small>Location</small>
+                  <strong>{profile.location}</strong>
+                </span>
+              </div>
             )}
           </section>
 
@@ -850,9 +910,7 @@ function App() {
                       key={service.id || service.title}
                     >
                       <span>{service.icon || '✳'}</span>
-
                       <strong>{service.title}</strong>
-
                       <small>{service.description}</small>
                     </div>
                   ))}
@@ -883,9 +941,7 @@ function App() {
                       className={`project-visual project-${['one', 'two', 'three'][index % 3]}`}
                       style={
                         project.image
-                          ? {
-                              backgroundImage: `url(${project.image})`,
-                            }
+                          ? { backgroundImage: `url(${project.image})` }
                           : undefined
                       }
                     >
@@ -900,7 +956,6 @@ function App() {
 
                     <div className="project-info">
                       <strong>{project.title}</strong>
-
                       <small>{project.description}</small>
 
                       {project.project_url && (
@@ -928,19 +983,20 @@ function App() {
 
             <h2>Let's create something meaningful.</h2>
 
-            <a
-              href={`mailto:${profile.email}`}
-              className="action-button primary"
-            >
-              Get in touch ↗
-            </a>
+            {profile.email && (
+              <a
+                href={`mailto:${profile.email}`}
+                className="action-button primary"
+              >
+                Get in touch ↗
+              </a>
+            )}
           </section>
 
           <div className="profile-footer">
             <span>
               Powered by <strong>GenTap</strong>
             </span>
-
             <span>Digital business card</span>
           </div>
         </div>
@@ -950,7 +1006,6 @@ function App() {
         <span>
           ONE TAP. ONE PROFILE. ENDLESS CONNECTIONS.
         </span>
-
         <span>© 2026 GenTap</span>
       </footer>
 

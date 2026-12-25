@@ -31,7 +31,8 @@ class ProfileAPITests(APITestCase):
         response = self.client.get("/api/profiles/me/")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["name"], "GenTap Test User")
+        self.assertEqual(response.data["success"], True)
+        self.assertEqual(response.data["profile"]["name"], "GenTap Test User")
 
     def test_authenticated_user_can_update_own_profile(self):
         response = self.client.patch(

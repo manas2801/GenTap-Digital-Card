@@ -1,127 +1,104 @@
+
 import { useState } from 'react'
-import { apiRequest, setAuthToken } from '../services/api'
+import { apiRequest, setAuthToken, getErrorMessage } from '../services/api'
 import './Auth.css'
 
-const initialForm = {
-  email: '',
-  password: '',
-  confirmPassword: '',
-  first_name: '',
-  last_name: '',
-}
-
 function Auth({ onLogin }) {
-  const [mode, setMode] = useState('login')
-  const [form, setForm] = useState(initialForm)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [isRegister, setIsRegister] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const isLogin = mode === 'login'
+  const [form, setForm] = useState({
+    email: '',
+    password: '',
+    password_confirm: '',
+    first_name: '',
+    last_name: '',
+  })
 
-  const handleChange = (event) => {
-    const { name, value } = event.target
-
+  const updateField = (field, value) => {
     setForm((previous) => ({
       ...previous,
-      [name]: value,
+      [field]: value,
     }))
-
-    if (error) setError('')
-  }
-
-  const switchMode = () => {
-    setMode((previous) =>
-      previous === 'login' ? 'register' : 'login',
-    )
-    setForm(initialForm)
     setError('')
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    setError('')
+
+    if (loading) return
 
     const email = form.email.trim().toLowerCase()
+    const password = form.password
 
-    if (!email || !form.password) {
+    if (!email || !password) {
       setError('Please enter your email and password.')
       return
     }
 
-    if (!isLogin) {
+    if (isRegister) {
       if (!form.first_name.trim()) {
         setError('Please enter your first name.')
         return
       }
 
-      if (form.password !== form.confirmPassword) {
-        setError('Your passwords do not match.')
+      if (password.length < 8) {
+        setError('Your password must contain at least 8 characters.')
         return
       }
 
-      if (form.password.length < 8) {
-        setError('Password must contain at least 8 characters.')
+      if (password !== form.password_confirm) {
+        setError('Your passwords do not match.')
         return
       }
     }
 
     setLoading(true)
+    setError('')
 
     try {
-      const endpoint = isLogin
-        ? '/accounts/login/'
-        : '/accounts/register/'
-
-      const payload = isLogin
+      const payload = isRegister
         ? {
             email,
-            password: form.password,
-          }
-        : {
-            email,
-            password: form.password,
-            password2: form.confirmPassword,
+            password,
+            password_confirm: form.password_confirm,
             first_name: form.first_name.trim(),
             last_name: form.last_name.trim(),
           }
+        : {
+            email,
+            password,
+          }
 
-      const data = await apiRequest(endpoint, {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      })
+      const response = await apiRequest(
+        isRegister
+          ? '/accounts/register/'
+          : '/accounts/login/',
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }
+      )
 
-      if (!data?.token || !data?.user) {
+      if (!response?.success || !response.token || !response.user) {
         throw new Error(
-          'The server returned an invalid authentication response.',
+          response?.message || 'Authentication failed. Please try again.'
         )
       }
 
-      setAuthToken(data.token)
+      setAuthToken(response.token)
 
       try {
-        await onLogin(data.user)
+        await onLogin(response.user)
       } catch (loginError) {
-        console.error(
-          'Could not load the user profile:',
-          loginError,
-        )
-
-        setError(
-          'You are signed in, but your profile could not be loaded. Please try again.',
-        )
+        setAuthToken('')
+        throw loginError
       }
-    } catch (err) {
-      const responseMessage =
-        err?.data?.detail ||
-        err?.data?.email?.[0] ||
-        err?.data?.password?.[0] ||
-        err?.data?.non_field_errors?.[0]
-
+    } catch (requestError) {
       setError(
-        responseMessage ||
-          err.message ||
-          'Authentication failed. Please try again.',
+        getErrorMessage(requestError, 'Unable to authenticate. Please try again.')
       )
     } finally {
       setLoading(false)
@@ -130,188 +107,159 @@ function Auth({ onLogin }) {
 
   return (
     <main className="auth-page">
-      <div className="auth-background">
-        <span className="auth-glow auth-glow-one"></span>
-        <span className="auth-glow auth-glow-two"></span>
-      </div>
-
-      <section className="auth-card">
-        <a className="auth-brand" href="/">
+      <div className="auth-card">
+        <a href="/" className="auth-brand">
           <img
-            className="auth-logo"
             src="/gentap-logo.webp"
             alt="GenTap logo"
+            className="auth-logo"
           />
           <span>GenTap</span>
         </a>
 
         <div className="auth-heading">
-          <span className="auth-eyebrow">
+          <p className="auth-eyebrow">
             YOUR DIGITAL IDENTITY
-          </span>
+          </p>
 
           <h1>
-            {isLogin
-              ? 'Welcome back.'
-              : 'Create your account.'}
+            {isRegister ? 'Create your account' : 'Welcome back'}
           </h1>
 
           <p className="auth-description">
-            {isLogin
-              ? 'Sign in to manage your digital business card.'
-              : 'Start building your professional digital identity.'}
+            {isRegister
+              ? 'Build your professional identity and share it with the world.'
+              : 'Sign in to manage your digital business card.'}
           </p>
         </div>
 
-        <form
-          className="auth-form"
-          onSubmit={handleSubmit}
-        >
-          {!isLogin && (
+        <form onSubmit={handleSubmit}>
+          {isRegister && (
             <div className="auth-name-fields">
               <label className="auth-field">
-                <span>First name</span>
-
+                First name
                 <input
                   type="text"
-                  name="first_name"
-                  placeholder="Your first name"
                   value={form.first_name}
-                  onChange={handleChange}
+                  onChange={(event) =>
+                    updateField('first_name', event.target.value)
+                  }
+                  placeholder="First name"
                   autoComplete="given-name"
                   required
-                  disabled={loading}
                 />
               </label>
 
               <label className="auth-field">
-                <span>Last name</span>
-
+                Last name
                 <input
                   type="text"
-                  name="last_name"
-                  placeholder="Your last name"
                   value={form.last_name}
-                  onChange={handleChange}
+                  onChange={(event) =>
+                    updateField('last_name', event.target.value)
+                  }
+                  placeholder="Last name"
                   autoComplete="family-name"
-                  disabled={loading}
                 />
               </label>
             </div>
           )}
 
           <label className="auth-field">
-            <span>Email address</span>
-
+            Email address
             <input
               type="email"
-              name="email"
-              placeholder="you@example.com"
               value={form.email}
-              onChange={handleChange}
+              onChange={(event) =>
+                updateField('email', event.target.value)
+              }
+              placeholder="you@example.com"
               autoComplete="email"
               required
-              disabled={loading}
             />
           </label>
 
           <label className="auth-field">
-            <span>Password</span>
-
+            Password
             <div className="auth-password-wrap">
               <input
                 type={showPassword ? 'text' : 'password'}
-                name="password"
-                placeholder="Enter your password"
                 value={form.password}
-                onChange={handleChange}
-                autoComplete={
-                  isLogin
-                    ? 'current-password'
-                    : 'new-password'
+                onChange={(event) =>
+                  updateField('password', event.target.value)
                 }
+                placeholder="Enter your password"
+                autoComplete={isRegister ? 'new-password' : 'current-password'}
                 required
-                disabled={loading}
               />
 
               <button
                 type="button"
                 className="auth-password-toggle"
-                onClick={() =>
-                  setShowPassword((previous) => !previous)
-                }
-                aria-label={
-                  showPassword
-                    ? 'Hide password'
-                    : 'Show password'
-                }
+                onClick={() => setShowPassword((previous) => !previous)}
               >
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
           </label>
 
-          {!isLogin && (
+          {isRegister && (
             <label className="auth-field">
-              <span>Confirm password</span>
-
+              Confirm password
               <input
                 type={showPassword ? 'text' : 'password'}
-                name="confirmPassword"
-                placeholder="Enter your password again"
-                value={form.confirmPassword}
-                onChange={handleChange}
+                value={form.password_confirm}
+                onChange={(event) =>
+                  updateField('password_confirm', event.target.value)
+                }
+                placeholder="Confirm your password"
                 autoComplete="new-password"
                 required
-                disabled={loading}
               />
             </label>
           )}
 
           {error && (
-            <div
-              className="auth-error"
-              role="alert"
-            >
+            <div className="auth-error" role="alert">
               {error}
             </div>
           )}
 
           <button
-            className="auth-submit"
             type="submit"
+            className="auth-submit"
             disabled={loading}
           >
             {loading
               ? 'Please wait...'
-              : isLogin
-                ? 'Sign in to GenTap'
-                : 'Create my account'}
-
-            {!loading && <span aria-hidden="true">→</span>}
+              : isRegister
+                ? 'Create account'
+                : 'Sign in'}
           </button>
         </form>
 
-        <div className="auth-switch">
-          <span>
-            {isLogin
-              ? "Don't have an account?"
-              : 'Already have an account?'}
-          </span>
+        <div className="auth-footer">
+          {isRegister
+            ? 'Already have an account?'
+            : "Don't have an account?"}
 
           <button
             type="button"
-            onClick={switchMode}
-            disabled={loading}
+            className="auth-switch"
+            onClick={() => {
+              setIsRegister((previous) => !previous)
+              setError('')
+              setShowPassword(false)
+            }}
           >
-            {isLogin ? 'Create account' : 'Sign in'}
+            {isRegister ? 'Sign in' : 'Create account'}
           </button>
         </div>
 
-        <p className="auth-footer">
-          Your identity. Connected.
+        <p className="auth-legal">
+          By continuing, you agree to use GenTap responsibly.
         </p>
-      </section>
+      </div>
     </main>
   )
 }

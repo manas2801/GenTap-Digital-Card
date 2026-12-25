@@ -42,7 +42,7 @@ class AccountAuthenticationTests(APITestCase):
 
         self.assertEqual(
             response.status_code,
-            status.HTTP_400_BAD_REQUEST,
+           status.HTTP_401_UNAUTHORIZED,
         )
 
     def test_current_user_requires_authentication(self):
@@ -59,7 +59,8 @@ class AccountAuthenticationTests(APITestCase):
         response = self.client.get("/api/accounts/me/")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["email"], self.email)
+        self.assertEqual(response.data["success"], True)
+        self.assertEqual(response.data["user"]["email"], self.email)
 
     def test_logout_requires_authentication(self):
         response = self.client.post("/api/accounts/logout/")
