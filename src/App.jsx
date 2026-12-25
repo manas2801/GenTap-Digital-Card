@@ -711,7 +711,7 @@ function App() {
           <div className="identity-row">
             <div className="avatar">
               <img
-                src={profile.profile_image || '/gentap-logo.webp'}
+                src={profile.profile_image || profilePhoto}
                 alt={profile.name || 'Profile'}
               />
               <i className="online-dot"></i>
