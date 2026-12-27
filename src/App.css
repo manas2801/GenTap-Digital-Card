@@ -1384,3 +1384,146 @@ a:focus-visible {
   }
 }
 
+
+
+/* SWATI FEEDBACK — larger text, clearer controls and social shortcut */
+.action-button {
+  min-height: 54px;
+  padding: 14px 18px;
+  font-size: 14px;
+}
+
+.save-button,
+.qr-toggle-button {
+  min-height: 52px;
+  padding: 13px 16px;
+  font-size: 13px;
+}
+
+.detail-item {
+  min-height: 72px;
+  padding: 13px 15px;
+}
+
+.detail-copy small { font-size: 11px; }
+.detail-copy strong { font-size: 13px; }
+.bio, .role { font-size: 14px; }
+.content-heading { font-size: 23px; }
+
+.service-card {
+  gap: 11px;
+  padding: 20px;
+}
+
+.service-card > span {
+  width: 40px;
+  height: 40px;
+  font-size: 19px;
+}
+
+.service-card strong {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.service-card small {
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.social-profile-button {
+  grid-column: 1 / -1;
+  border-color: rgba(8, 127, 112, 0.24);
+  background: rgba(8, 127, 112, 0.07);
+  color: #087f70;
+}
+
+.social-profile-button:hover {
+  border-color: #d6b477;
+  background: rgba(214, 180, 119, 0.13);
+}
+
+@media (max-width: 650px) {
+  .action-button { min-height: 51px; font-size: 13px; }
+  .detail-copy strong { font-size: 12px; }
+  .service-card strong { font-size: 14px; }
+  .service-card small { font-size: 12px; }
+}
+/* FINAL TEXT SIZE IMPROVEMENTS */
+
+.bio {
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.role {
+  font-size: 15px;
+}
+
+.action-button {
+  font-size: 15px;
+  min-height: 56px;
+}
+
+.save-button,
+.qr-toggle-button {
+  font-size: 14px;
+  min-height: 54px;
+}
+
+.detail-copy small {
+  font-size: 12px;
+}
+
+.detail-copy strong {
+  font-size: 14px;
+}
+
+.content-heading {
+  font-size: 25px;
+}
+
+.service-card strong {
+  font-size: 15px;
+}
+
+.service-card small {
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.social-links a {
+  width: 46px;
+  height: 46px;
+}
+
+@media (max-width: 650px) {
+  .bio {
+    font-size: 14px;
+  }
+
+  .detail-copy strong {
+    font-size: 13px;
+  }
+
+  .service-card strong {
+    font-size: 14px;
+  }
+
+  .service-card small {
+    font-size: 13px;
+  }
+}
+
+/* Make social media icons slightly bigger */
+.social-links a {
+  width: 54px;
+  height: 54px;
+  font-size: 20px;
+  font-weight: 700;
+  border-radius: 14px;
+}
+
+.social-links {
+  gap: 16px;
+}

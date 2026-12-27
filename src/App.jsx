@@ -43,6 +43,21 @@ const defaultProfile = {
   bio: 'Marketing Executive with a technical foundation in web development and a passion for digital growth. I work across SEO, content strategy, lead generation and online brand visibility, combining creative thinking with technology to build meaningful digital experiences.',
 }
 
+const defaultSocialLinks = [
+  {
+    id: 'instagram',
+    platform: 'instagram',
+    label: 'Instagram',
+    url: 'https://www.instagram.com/manas__82/',
+  },
+  {
+    id: 'linkedin',
+    platform: 'linkedin',
+    label: 'LinkedIn',
+    url: 'https://www.linkedin.com/in/mayankmanas28/',
+  },
+]
+
 const defaultServices = [
   {
     icon: '✳',
@@ -189,7 +204,7 @@ function App() {
   const [profile, setProfile] = useState(getSavedProfile)
   const [theme, setTheme] = useState(defaultTheme)
 
-  const [socialLinks, setSocialLinks] = useState([])
+  const [socialLinks, setSocialLinks] = useState(defaultSocialLinks)
   const [services, setServices] = useState(defaultServices)
   const [projects, setProjects] = useState(defaultProjects)
 
@@ -377,8 +392,15 @@ function App() {
       if (cancelled) return
 
       if (results[0].status === 'fulfilled') {
+        const savedSocialLinks = getList(results[0].value).filter(
+          (item) => item.is_visible
+        )
         setSocialLinks(
-          getList(results[0].value).filter((item) => item.is_visible)
+          savedSocialLinks.length > 0
+            ? savedSocialLinks
+            : profile.email?.toLowerCase() === defaultProfile.email.toLowerCase()
+              ? defaultSocialLinks
+              : []
         )
       } else {
         console.error('Could not load social links:', results[0].reason)
@@ -456,7 +478,7 @@ function App() {
       setShowDashboard(false)
       setShowAuth(false)
       setProfile(getSavedProfile())
-      setSocialLinks([])
+      setSocialLinks(defaultSocialLinks)
       setServices(defaultServices)
       setProjects(defaultProjects)
       setTheme(defaultTheme)
@@ -760,6 +782,20 @@ function App() {
                 <span>◉</span> WhatsApp
               </a>
             )}
+            {socialLinks.length > 0 && (
+              <button
+                className="action-button social-profile-button"
+                type="button"
+                onClick={() =>
+                  document.getElementById('social-profiles')?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center',
+                  })
+                }
+              >
+                <span>◎</span> Social Profiles
+              </button>
+            )}
           </div>
 
           <button className="save-button" onClick={saveContact}>
@@ -855,7 +891,7 @@ function App() {
             <>
               <div className="section-divider"></div>
 
-              <section className="social-section">
+              <section className="social-section" id="social-profiles">
                 <p className="section-label">
                   LET'S CONNECT
                 </p>
@@ -909,61 +945,6 @@ function App() {
                     </div>
                   ))}
                 </div>
-              </section>
-            </>
-          )}
-
-          {projects.length > 0 && (
-            <>
-              <div className="section-divider"></div>
-
-              <section className="portfolio-section">
-                <p className="section-label">
-                  SELECTED WORK
-                </p>
-
-                <h2 className="content-heading">
-                  Featured Projects
-                </h2>
-
-                {projects.map((project, index) => (
-                  <div
-                    className="project-card"
-                    key={project.id || project.title}
-                  >
-                    <div
-                      className={`project-visual project-${['one', 'two', 'three'][index % 3]}`}
-                      style={
-                        project.image
-                          ? { backgroundImage: `url(${project.image})` }
-                          : undefined
-                      }
-                    >
-                      <span>
-                        {project.is_featured
-                          ? 'FEATURED PROJECT'
-                          : `PROJECT ${index + 1}`}
-                      </span>
-
-                      <strong>{project.title}</strong>
-                    </div>
-
-                    <div className="project-info">
-                      <strong>{project.title}</strong>
-                      <small>{project.description}</small>
-
-                      {project.project_url && (
-                        <a
-                          href={project.project_url}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          View project ↗
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ))}
               </section>
             </>
           )}
